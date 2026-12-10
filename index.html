@@ -1740,7 +1740,7 @@ const xPct=(v,m)=>m?Math.round(v/m*1000)/10:null;
 const xKey=r=>r.sid||'n:'+xnorm(r.name);
 const xLvl=p=>p==null?'':p>=75?'g':p>=50?'w':'c';
 const xNum=n=>String(Math.round(n*10)/10).replace('.',',');
-const xShort=e=>e.date?dLabel(e.date):(e.title||'Тест').slice(0,14);
+const xShort=e=>e.date?(MON[+e.date.slice(5,7)-1]||dLabel(e.date)):(e.title||'Тест').slice(0,14);
 const xRowName=r=>sBy(r.sid)?.name||r.name;
 const xMine=r=>isStaff()||(!!r.sid&&myStu().some(s=>s.id===r.sid));
 const xGo=id=>{navPush();UI.exid=id;if(location.hash==='#exams'){render();window.scrollTo(0,0)}else{UI._xkeep=1;navSkip=true;location.hash='exams'}};
@@ -1764,9 +1764,12 @@ function xParse(rows){
   const H=rows[hi]||[];let nc=H.findIndex(c=>/аты|фио|оқушы|ученик|name/i.test(txt(c)));if(nc<0)nc=1;
   const data=rows.slice(hi+1).filter(r=>r&&txt(r[nc])&&r.some((c,i)=>i!==nc&&typeof c==='number'));
   const subj=[],cols=[];
-  for(let i=0;i<H.length;i++){if(i===nc)continue;const h=txt(H[i]);if(!h||/^(№|#|n$)|сумма|жалпы|барлығы|итог|total|орны|место|rank/i.test(h))continue;if(!data.some(r=>typeof r[i]==='number'))continue;
+  for(let i=0;i<H.length;i++){if(i===nc)continue;const h=txt(H[i]);if(!h||/^(№|#|n$)|сумма|жалпы|барлығы|итог|total|орны|место|rank|^балл(ы|дар)?$|^ұпай/i.test(h))continue;if(!data.some(r=>typeof r[i]==='number'))continue;
     const m=h.match(/^(.*?)[\s(:\-–]*(\d+)\s*(балл)?\)?\s*$/);subj.push({n:(m&&m[1].trim())||h,max:m?+m[2]:null});cols.push(i)}
   return {subj,rows:data.map(r=>({name:txt(r[nc]).replace(/\s+/g,' '),v:cols.map(i=>typeof r[i]==='number'?r[i]:null)}))}}
+function xCanon(p){const known=[];for(const e of xList())for(const x of e.subj||[])if(!known.includes(x.n))known.push(x.n);if(!known.length)return p;
+  const kn=known.map(n=>xnorm(n).split(' ')),idx=p.subj.map(s=>{const w=xnorm(s.n).split(' ');const i=kn.findIndex(z=>z[0]===w[0]||z.some(a=>w.includes(a)&&a.length>4));if(i>=0)s.n=known[i];return i<0?999:i});
+  const ord=p.subj.map((_,i)=>i).sort((a,b)=>idx[a]-idx[b]||a-b);return {subj:ord.map(i=>p.subj[i]),rows:p.rows.map(r=>({...r,v:ord.map(i=>r.v[i])}))}}
 function xMatch(name,cls){const k=xnorm(name),c=active().filter(s=>xnorm(s.name)===k);if(c.length===1)return c[0].id;if(c.length>1){const z=c.find(s=>stuGroups(s).some(g=>gCls(g)===+cls));return (z||c[0]).id}
   const w=k.split(' '),p=active().filter(s=>{const q=xnorm(s.name).split(' ');return w.length>1&&w.every(x=>q.includes(x))});return p.length===1?p[0].id:''}
 
@@ -1798,7 +1801,7 @@ function xForm(e,isNew){
     dlg.close();save('exams',id,o).then(()=>{toast(isNew?'Тест жүктелді':'Сақталды');if(isNew)xGo(id);else render()}).catch(()=>{})};
   draw();dlg.showModal()}
 document.addEventListener('change',async ev=>{const t=ev.target;if(t.id!=='xFile'||!t.files?.[0]||!isStaff())return;const f=t.files[0];t.value='';
-  try{const rows=/\.csv$|\.txt$/i.test(f.name)?xReadCsv(await f.text()):await xReadXlsx(await f.arrayBuffer());const p=xParse(rows);
+  try{const rows=/\.csv$|\.txt$/i.test(f.name)?xReadCsv(await f.text()):await xReadXlsx(await f.arrayBuffer());const p=xCanon(xParse(rows));
     if(!p.rows.length||!p.subj.length){toast('Файлдан кесте табылмады: бірінші қатарда «Аты-жөні» және пән бағандары болуы керек');return}
     const base=f.name.replace(/\.[^.]+$/,'').replace(/_/g,' ').trim(),cm=base.match(/(\d{1,2})\s*-?\s*сынып/i),cls=cm?+cm[1]:'';
     let date='';const dm=base.match(/(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?/);if(dm&&dm[3]){const y=dm[3].length===2?'20'+dm[3]:dm[3];date=`${y}-${pad(+dm[2])}-${pad(+dm[1])}`}
