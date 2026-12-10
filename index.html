@@ -1536,7 +1536,7 @@ document.addEventListener('input',e=>{if(e.target.id==='q'){UI.q=e.target.value;
 /* ---- оқушы саны траекториясы ---- */
 S.stats=[];
 function statSnap(){
-  if(!db||role==='teacher'||ro||!S.statsLoaded||loaded<COLS.length||!S.students.length)return;
+  if(!db||!isStaff()||ro||!S.statsLoaded||loaded<COLS.length||!S.students.length)return;
   const t=today(),cur=S.stats.find(x=>x.id===t),n=active().length;
   if(cur&&cur.total===n)return;
   const cls={};for(const s of active()){const k=String(gCls(s.groupId)||0);cls[k]=(cls[k]||0)+1}
