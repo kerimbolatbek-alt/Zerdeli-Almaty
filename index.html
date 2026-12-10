@@ -235,6 +235,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
   const box = document.createElement('div'); box.id = 'auth'; box.hidden = true;
   box.innerHTML = `<form class="ac" novalidate><div><h1>Zerdeli</h1></div><p class="sub">Алматы Сейфуллин филиалы</p>
   <div class="tabs" role="group" aria-label="Кіру түрі"><button type="button" data-m="in" class="on">Кіру</button><button type="button" data-m="up">Тіркелу</button></div>
+  <div data-f="role" hidden><div style="font-size:14px;font-weight:500;margin-bottom:6px">Рөліңіз</div><div class="tabs rp" role="group" aria-label="Рөл"><button type="button" data-r="teacher" class="on" aria-pressed="true">Мұғалім</button><button type="button" data-r="admin" aria-pressed="false">Әкімші</button></div></div>
   <label data-f="name" hidden>Аты-жөніңіз<input name="name" autocomplete="name" placeholder="Мысалы: Айғақ Серікқызы"></label>
   <label data-f="email">Email<input name="email" type="email" autocomplete="email" inputmode="email" placeholder="atyniz@mail.kz"></label>
   <label data-f="pass">Құпиясөз<input name="pass" type="password" autocomplete="current-password" placeholder="кемінде 8 таңба"></label>
@@ -242,13 +243,15 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
   const mount = () => document.body.appendChild(box);
   document.body ? mount() : document.addEventListener('DOMContentLoaded', mount);
   const f = box.querySelector('form'), msg = box.querySelector('.msg'), go = box.querySelector('.go');
-  let mode = 'in';
+  let mode = 'in', reqRole = 'teacher';
+  box.querySelector('.rp').onclick = e => { const b = e.target.closest('button'); if (!b) return; reqRole = b.dataset.r; box.querySelectorAll('.rp button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
   const say = (t, ok) => { msg.textContent = t || ''; msg.className = 'msg ' + (ok ? 'ok' : 'err'); };
   const setMode = m => {
     mode = m;
     box.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     box.querySelector('.tabs').hidden = m === 'reset';
     box.querySelector('[data-f=name]').hidden = m !== 'up';
+    box.querySelector('[data-f=role]').hidden = m !== 'up';
     box.querySelector('[data-f=email]').hidden = m === 'reset';
     box.querySelector('[data-f=pass]').firstChild.textContent = m === 'reset' ? 'Жаңа құпиясөз' : 'Құпиясөз';
     f.pass.autocomplete = m === 'in' ? 'current-password' : 'new-password';
@@ -277,9 +280,9 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
       if (mode === 'up') {
         if (!name) { say('Аты-жөніңізді жазыңыз'); f.name.focus(); return; }
         if (pass.length < 8) { say('Құпиясөз кемінде 8 таңба болсын'); return; }
-        const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name }, emailRedirectTo: location.origin + location.pathname } });
+        const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { name, role: reqRole }, emailRedirectTo: location.origin + location.pathname } });
         if (error) { say(ERR(error.message)); return; }
-        if (!data.session) { setMode('in'); say('Поштаңызға растау хаты жіберілді: ондағы сілтемені басқан соң кіріңіз.', true); }
+        if (!data.session) { const r = await sb.auth.signInWithPassword({ email, password: pass }); if (r.error) { setMode('in'); say('Тіркелдіңіз! Енді email мен құпиясөзді жазып, «Кіру» батырмасын басыңыз.', true); } }
         return;
       }
       const { error } = await sb.auth.signInWithPassword({ email, password: pass });
@@ -292,7 +295,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
   let started = false;
   async function loadMe(session) {
     for (let i = 0; i < 5; i++) {
-      const { data } = await sb.from('profiles').select('role,name').eq('user_id', session.user.id).maybeSingle();
+      const { data } = await sb.from('profiles').select('role,name,requested_role').eq('user_id', session.user.id).maybeSingle();
       if (data) return data;
       await new Promise(r => setTimeout(r, 600));
     }
@@ -308,6 +311,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
       id: async () => uid,
       can: async () => true,
       name: me.name,
+      reqRole: me.requested_role,
       profiles: async uids => { const o = {}; if (!uids.length) return o; const { data } = await sb.from('profiles').select('user_id,name').in('user_id', [...new Set(uids)]); for (const r of data || []) o[r.user_id] = { name: r.name }; return o; }
     };
     resolveReady({ db, usr });
@@ -668,7 +672,7 @@ const mins=t=>{const[a,b]=String(t||'0:0').split(':');return (+a||0)*60+(+b||0)}
 const S={subjects:[],tprof:[],groups:[],lessons:[],students:[],attendance:[],teachers:[],daily:[],claims:[],priv:{},pay:{},myPay:null,myPayLoaded:false};
 const UI={sf:new Set(),gso:new Set(),go:new Set(),to:new Set(),jo:new Set(),fullOpen:false,shift:'all',stu:'',stuMode:'week',stuB:null,attL:'',attD:today(),q:'',fg:'',wk:0,day:null,salM:today().slice(0,7),ctlD:today()};
 const COLS=['groups','lessons','students','attendance','teachers','daily','claims','tprof','subjects'];
-const ROLEV={director:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms','users'],admin:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms'],teacher:['student','today','schedule','attendance','groups','students','indiv','mypay','me']};
+const ROLEV={director:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms'],admin:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms'],teacher:['student','today','schedule','attendance','groups','students','indiv','mypay','me']};
 const ROLEN={director:'Директор',admin:'Әкімші',teacher:'Мұғалім'};
 let realRole='director',asT='';
 let booting=true,db=null,usr=null,ro=false,role='director',myUid=null,loaded=0,timer;
@@ -715,13 +719,13 @@ const NAVSUB=k=>{const dow=new Date().getDay(),t=today();try{switch(k){
   case 'control':{const tt=teachersOn(t);return `бүгін ${tt.length} мұғалім`}
   case 'schedule':{const n=lessonsOn(dow).length;return n?`бүгін ${n} сабақ`:'бүгін сабақ жоқ'}
   case 'attendance':{const ls=lessonsOn(dow),d=ls.filter(l=>marked(attOf(l.id,t))).length;return ls.length?`бүгін ${d}/${ls.length} толтырылды`:'бүгін сабақ жоқ'}
-  case 'teachers':return `${S.teachers.length} мұғалім`;
+  case 'teachers':return `${S.teachers.length} мұғалім${isStaff()&&S.usersLoaded?` · ${S.users.filter(u=>u.role==='admin').length} әкімші`:''}`;
   case 'students':return isStaff()?`${active().length} оқушы`:`менің ${myStu().length} оқушым`;
   case 'groups':return isStaff()?`${S.groups.length} топ`:`менің ${myGr().length} тобым`;
   case 'indiv':{const n=myGr().filter(g=>g.type==='individual').length;return n?`${n} жеке сабақ`:'әзірге жоқ'}
   case 'rooms':return `${new Set(S.lessons.map(l=>String(l.room||gBy(l.groupId)?.room||'').trim().toLowerCase()).filter(Boolean)).size} кабинет`;
   case 'mypay':return 'осы айдағы есеп';
-  case 'users':return S.usersLoaded?`${S.users.length} адам · рөлдер`:'рөлдерді басқару';
+  case 'users':{if(!S.usersLoaded)return 'рөлдерді басқару';const n=S.users.filter(u=>u.requested_role==='admin'&&u.role!=='admin').length;return n?`${n} сұрау күтуде`:`${S.users.length} адам · рөлдер`}
   case 'me':return 'профиль, сурет, байланыс';
   case 'todayatt':return 'бүгінгі қатысу';
 }}catch(e){}return ''};
@@ -836,6 +840,7 @@ function salary(m){
 
 /* ---- views ---- */
 function vClaim(){
+  if(usr?.reqRole==='admin')return '<div class="panel" style="max-width:560px"><h3>Әкімші рөліне сұрауыңыз жіберілді</h3><p>Директор растаған соң, бетті жаңартыңыз — әкімшінің барлық мүмкіндігі ашылады.</p></div>';
   const mine=S.claims.find(c=>c.id===myUid),free=S.teachers.filter(t=>!t.userId).sort(byName);
   if(!myUid)return '<div class="panel"><h3>Кіру мүмкін болмады</h3><p>Жүйеден шығып, қайта кіріңіз.</p></div>';
   return `<div class="panel" style="max-width:560px"><h3>Сіз қай мұғалімсіз?</h3>${mine?`<p>Сұрауыңыз әкімшіге жіберілді: <b>${esc(tName(mine.teacherId)||'—')}</b>. Әкімші растаған соң, өз сабақтарыңыз осы жерде шығады.</p><button class="btn sm" data-act="unclaim">Сұрауды қайтарып алу</button>`:`<p class="sumline" style="margin:0 0 12px">Аккаунтыңыз әлі мұғаліммен байланыстырылмаған. Атыңызды таңдаңыз — әкімші растайды.</p><label>Мұғалім<select id="claimT"><option value="">— атыңызды таңдаңыз —</option>${free.map(t=>`<option value="${esc(t.id)}">${esc(t.name)} · ${esc(t.subject)}</option>`).join('')}</select></label><button class="btn pri" data-act="claim" style="margin-top:12px">Растауға жіберу</button>`}</div>`;
@@ -890,7 +895,7 @@ function vToday(){
     kp=`<div class="kpi"><b>${done} / ${les.length}</b><span>бүгінгі сабағыңыздың журналы толтырылды</span><div class="meter"><i style="width:${les.length?Math.round(done/les.length*100):0}%"></i></div></div>
     <div class="kpi"><b>${mm.n}</b><span>${esc(MON[new Date().getMonth()])} айында өткізген сабақ · ${hrs(mm.h)}</span></div>`}
   const noTeach=isStaff()?S.lessons.filter(l=>!l.teacherId).length:0,pend=isStaff()?S.claims.filter(c=>!S.teachers.some(t=>t.userId===c.id)).length:0;
-  return `${isStaff()&&!S.students.length?'<p class="note">Кесте енгізілді. Енді «Оқушылар» бөлімінде әр топтың оқушыларын қосыңыз — сонда журнал толтыруға болады.</p>':''}${noTeach?`<p class="note">${noTeach} сабақтың мұғалімі белгіленбеген (мысалы, орыс тілі). «Топтар» бөлімінде мұғалімді таңдаңыз.</p>`:''}${pend?`<p class="note">${pend} мұғалім аккаунтын байланыстыруды сұрап тұр — <a href="#teachers">«Мұғалімдер» бөлімінде растаңыз</a>.</p>`:''}
+  return `${isStaff()&&!S.students.length?'<p class="note">Кесте енгізілді. Енді «Оқушылар» бөлімінде әр топтың оқушыларын қосыңыз — сонда журнал толтыруға болады.</p>':''}${noTeach?`<p class="note">${noTeach} сабақтың мұғалімі белгіленбеген (мысалы, орыс тілі). «Топтар» бөлімінде мұғалімді таңдаңыз.</p>`:''}${pend?`<p class="note">${pend} мұғалім аккаунтын байланыстыруды сұрап тұр — <a href="#teachers">«Мұғалімдер» бөлімінде растаңыз</a>.</p>`:''}${realRole==='director'&&role==='director'?(loadUsers(),(n=>n?`<p class="note">${n} адам әкімші болуды сұрап тұр — <a href="#teachers">«Қызметкерлер» бөлімінде растаңыз</a>.</p>`:'')(S.usersLoaded?S.users.filter(u=>u.requested_role==='admin'&&u.role!=='admin').length:0)):''}
   ${role==='teacher'?`<div class="greet">${avHtml(meT(),'gav')}<h2 style="font-size:28px;margin:0">Сәлеметсіз бе, ${esc(meT().name)}!</h2></div>`:''}
   ${isStaff()?(heroTop=(()=>{const ex=expectedToday(t);return `<section class="hero">${hsB('all','Жалпы оқушы',`<b>${active().length}</b>`,`топ: ${S.groups.filter(g=>g.type!=='individual').length}, жеке: ${active().filter(s=>stuGroups(s).some(g=>gBy(g)?.type==='individual')).length}`)}${hsB('exp','Бүгін',`<b>${ex.exp}</b>`,(g=>`топ: ${g.filter(x=>gBy(x)?.type!=='individual').length}, жеке: ${g.filter(x=>gBy(x)?.type==='individual').length}`)([...new Set(lessonsOn(dow,true).map(l=>l.groupId))].filter(gBy)))}${hsB('came','Бүгін келді',`<b>${ex.came}<i> / ${ex.exp}</i></b>`,`${ex.exp?Math.round(ex.came/ex.exp*100)+'%':'—'}${ex.absent?` · ${ex.absent} келмеді`:''}`)}</section>${clsPanel(active(),todayLists(lessonsOn(dow,true),t))}${UI.clsOpen==='all'?trendPanel():(statSnap(),'')}`})(),''):''}<div class="kpis kp3">${kp}</div>
   <div class="cols">
@@ -1033,8 +1038,8 @@ const tsec=(tid,k,title,meta,body,defOpen)=>{const key=tid+'|'+k,op=defOpen?!UI.
 function vTeachers(){
   UI.ts=UI.ts||new Set();
   const m=today().slice(0,7),pend=S.claims.filter(c=>!S.teachers.some(t=>t.userId===c.id)),sal=role==='director'?Object.fromEntries(salary(m).rows.map(r=>[r.tid,r.sum])):null;
-  return `<div class="bar"><h2>Мұғалімдер</h2><div class="f sf"><input id="tq" type="search" placeholder="🔍 Мұғалімнің аты" value="${esc(UI.tq||'')}" aria-label="Мұғалімді аты бойынша іздеу" autocomplete="off"><button class="btn pri" data-act="add-teacher">+ Мұғалім қосу</button></div></div>
-  ${pend.length?`<section class="panel" style="margin-bottom:20px;border-color:var(--amb)"><h3>Аккаунтты байланыстыру сұраулары</h3>${pend.map(c=>`<div class="les" style="grid-template-columns:minmax(0,1fr) auto"><div><b data-uid="${esc(c.id)}">Пайдаланушы</b><small>өзін «${esc(tName(c.teacherId)||'—')}» деп көрсетті</small></div><div class="acts"><button class="btn sm pri" data-act="approve" data-id="${esc(c.id)}">Растау</button><button class="btn sm dng" data-act="reject" data-id="${esc(c.id)}">Қабылдамау</button></div></div>`).join('')}</section>`:''}
+  return `<div class="bar"><h2>${isStaff()?'Қызметкерлер':'Мұғалімдер'}</h2><div class="f sf"><input id="tq" type="search" placeholder="🔍 Мұғалімнің аты" value="${esc(UI.tq||'')}" aria-label="Мұғалімді аты бойынша іздеу" autocomplete="off"><button class="btn pri" data-act="add-teacher">+ Мұғалім қосу</button></div></div>
+  ${adminBlock()}${realRole==='director'&&role==='director'?'<h3 class="ssec">Мұғалімдер</h3>':''}${pend.length?`<section class="panel" style="margin-bottom:20px;border-color:var(--amb)"><h3>Аккаунтты байланыстыру сұраулары</h3>${pend.map(c=>`<div class="les" style="grid-template-columns:minmax(0,1fr) auto"><div><b data-uid="${esc(c.id)}">Пайдаланушы</b><small>өзін «${esc(tName(c.teacherId)||'—')}» деп көрсетті</small></div><div class="acts"><button class="btn sm pri" data-act="approve" data-id="${esc(c.id)}">Растау</button><button class="btn sm dng" data-act="reject" data-id="${esc(c.id)}">Қабылдамау</button></div></div>`).join('')}</section>`:''}
   ${S.teachers.length?`<div class="cards">${S.teachers.slice().sort(byName).map(t=>{const ls=S.lessons.filter(l=>l.teacherId===t.id);let wk=0;const seen=new Set();for(const l of ls)for(const d of l.days||[]){const k=d+'|'+l.start;if(!seen.has(k)){seen.add(k);wk+=hoursOf(l)}}const mm=teacherMonth(t.id,m),dc=discipline(t.id,m);
   const ini=String(t.name||'?').replace(/\(.*\)/,'').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase(),gl=[...new Set(ls.map(l=>gBy(l.groupId)?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'kk',{numeric:true})),sv=sal?sal[t.id]||0:null,z=v=>v?'':' z';
   const op=UI.to.has(t.id);
@@ -1206,6 +1211,7 @@ addEventListener('scroll',()=>{const hd=$('header.top'),nv=$('#nav');if(hd&&nv&&
 addEventListener('resize',()=>pinHdr());
 var heroTop='';
 function render(){
+  NAV.find(x=>x[0]==='teachers')[1]=isStaff()?'Қызметкерлер':'Мұғалімдер';
   const allowed=ROLEV[role];let v=location.hash.slice(1);if(!allowed.includes(v))v='today';
   if(v==='attendance'&&render._pv!=='attendance')UI.jv='time';render._pv=v;
   document.body.dataset.role=role;
@@ -1563,19 +1569,32 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=tren
 
 /* ---- пайдаланушылар мен рөлдер (тек директор) ---- */
 const ROLEL={teacher:'Мұғалім',admin:'Әкімші',director:'Директор'};
-function loadUsers(force){if(!window.SB||loadUsers.p)return;if(S.usersLoaded&&!force)return;loadUsers.p=SB.from('profiles').select('user_id,name,email,role,created_at').order('created_at').then(({data,error})=>{loadUsers.p=null;if(!error){S.users=data||[];S.usersLoaded=true;if(!dlg.open)render()}else toast('Тізім жүктелмеді')})}
+function loadUsers(force){if(!window.SB||loadUsers.p)return;if(S.usersLoaded&&!force)return;loadUsers.p=SB.from('profiles').select('user_id,name,email,role,requested_role,created_at').order('created_at').then(({data,error})=>{loadUsers.p=null;if(!error){S.users=data||[];S.usersLoaded=true;if(!dlg.open)render()}else toast('Тізім жүктелмеді')})}
 function vUsers(){
   if(!S.usersLoaded){loadUsers();return '<div class="bar"><h2>Пайдаланушылар</h2></div><div class="panel"><div class="skl"></div><div class="skl"></div><div class="skl"></div></div>'}
   const tOf=uid=>S.teachers.find(t=>t.userId===uid),ini=n=>esc(String(n||'?').trim().split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase());
   const rows=S.users.map(u=>{const me=u.user_id===myUid,t=tOf(u.user_id);return `<div class="urow"><div class="av sm">${ini(u.name)}</div><div class="uinf"><b>${esc(u.name||'—')}${me?' <span class="chip blu">сіз</span>':''}</b><small>${esc(u.email||'')}${t?` · мұғалім: ${esc(t.name)}`:u.role==='teacher'?' · мұғалімге әлі байланбаған':''}</small></div><select class="urole" data-uid="${esc(u.user_id)}" aria-label="${esc(u.name||'')} рөлі" ${me?'disabled title="Өз рөліңізді өзгерте алмайсыз"':''}>${Object.entries(ROLEL).map(([v,l])=>`<option value="${v}" ${u.role===v?'selected':''}>${l}</option>`).join('')}</select></div>`}).join('');
-  return `<div class="bar"><h2>Пайдаланушылар <span class="cntb">${S.users.length}</span></h2><div class="f"><button type="button" class="btn sm" data-act="users-reload">↻ Жаңарту</button></div></div><p class="sumline" style="margin:-6px 0 16px">Сайтта тіркелгендердің бәрі. Рөлді тек директор өзгертеді: әкімші мен мұғалім өз рөлін де, басқалардың рөлін де өзгерте алмайды. Жаңа тіркелген адам алдымен «Мұғалім» болады.</p><div class="ulist">${rows||'<p class="empty">Әзірге ешкім тіркелмеген</p>'}</div>`;
+  const rq=S.users.filter(u=>u.requested_role==='admin'&&u.role!=='admin'),reqH=rq.length?`<section class="panel" style="margin-bottom:16px;border-color:var(--amb)"><h3>Әкімші болуды сұрағандар <span class="chip mid">${rq.length}</span></h3>${rq.map(u=>`<div class="les" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(u.name||'—')}</b><small>${esc(u.email||'')}</small></div><div class="acts"><button type="button" class="btn sm pri" data-act="ureq-ok" data-uid="${esc(u.user_id)}">✓ Растау</button><button type="button" class="btn sm" data-act="ureq-no" data-uid="${esc(u.user_id)}">Бас тарту</button></div></div>`).join('')}</section>`:'';
+  return `<div class="bar"><h2>Пайдаланушылар <span class="cntb">${S.users.length}</span></h2><div class="f"><button type="button" class="btn sm" data-act="users-reload">↻ Жаңарту</button></div></div><p class="sumline" style="margin:-6px 0 16px">Сайтта тіркелгендердің бәрі. Рөлді тек директор өзгертеді: әкімші мен мұғалім өз рөлін де, басқалардың рөлін де өзгерте алмайды. Жаңа тіркелген адам алдымен «Мұғалім» болады.</p>${reqH}<div class="ulist">${rows||'<p class="empty">Әзірге ешкім тіркелмеген</p>'}</div>`;
 }
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-act=users-reload]'))loadUsers(true)});
+document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act=ureq-ok],[data-act=ureq-no]');if(!b||realRole!=='director')return;const ok=b.dataset.act==='ureq-ok',uid=b.dataset.u||b.dataset.uid,u=S.users.find(x=>x.user_id===uid);b.disabled=true;
+  const {data,error}=await SB.from('profiles').update(ok?{role:'admin',requested_role:null}:{requested_role:null}).eq('user_id',uid).select('role');
+  if(error||!data?.length){b.disabled=false;toast('Сақталмады');return}if(u){u.requested_role=null;if(ok)u.role='admin'}toast(ok?`${u?.name||''}: әкімші болып бекітілді`:`${u?.name||''}: сұрау қабылданбады`);render()});
 document.addEventListener('change',async e=>{const s=e.target;if(!s.classList?.contains('urole'))return;if(realRole!=='director'){s.value=S.users.find(x=>x.user_id===s.dataset.uid)?.role||s.value;return}
   const uid=s.dataset.uid,role=s.value,u=S.users.find(x=>x.user_id===uid),prev=u?.role;s.disabled=true;
   const {data,error}=await SB.from('profiles').update({role}).eq('user_id',uid).select('role');s.disabled=false;
   if(error||!data?.length){s.value=prev;toast(/директор қалуы/.test(error?.message||'')?'Жүйеде кемінде бір директор қалуы керек':'Рөл өзгермеді');return}
   if(u)u.role=role;toast(`${u?.name||''}: ${ROLEL[role].toLowerCase()} рөлі берілді`)});
+
+
+function adminBlock(){if(!(realRole==='director'&&role==='director'))return '';if(!S.usersLoaded){loadUsers();return '<section class="panel" style="margin-bottom:20px"><h3>Әкімшілер</h3><div class="skl"></div></section>'}
+  const rq=S.users.filter(u=>u.requested_role==='admin'&&u.role!=='admin'),ad=S.users.filter(u=>u.role==='admin');
+  const row=(u,btns)=>`<div class="les" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(u.name||'—')}</b><small>${esc(u.email||'')}</small></div><div class="acts">${btns}</div></div>`;
+  return `<section class="panel" style="margin-bottom:20px${rq.length?';border-color:var(--amb)':''}"><h3>Әкімшілер <span class="chip blu">${ad.length}</span></h3>${rq.length?`<div class="cl" style="margin-top:4px">Әкімші болуды сұрағандар</div>${rq.map(u=>row(u,`<button type="button" class="btn sm pri" data-act="ureq-ok" data-u="${esc(u.user_id)}">✓ Растау</button><button type="button" class="btn sm" data-act="ureq-no" data-u="${esc(u.user_id)}">Бас тарту</button>`)).join('')}${ad.length?'<div class="cl" style="margin-top:12px">Қазіргі әкімшілер</div>':''}`:''}${ad.length?ad.map(u=>row(u,`<button type="button" class="btn sm dng" data-act="adm-off" data-u="${esc(u.user_id)}">Әкімшіліктен алу</button>`)).join(''):rq.length?'':'<p style="margin:6px 0 0;color:var(--mut);font-size:14px">Әзірге әкімші жоқ. Әкімші сайтта «Әкімші» рөлін таңдап тіркелсе, сұрауы осында шығады.</p>'}</section>`}
+document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act=adm-off]');if(!b||realRole!=='director')return;if(!b.dataset.c){b.dataset.c=1;b.textContent='Растау: алу';return}
+  const uid=b.dataset.u,u=S.users.find(x=>x.user_id===uid);b.disabled=true;const {data,error}=await SB.from('profiles').update({role:'teacher'}).eq('user_id',uid).select('role');
+  if(error||!data?.length){b.disabled=false;toast('Сақталмады');return}if(u)u.role='teacher';toast(`${u?.name||''}: әкімшілік құқығы алынды`);render()});
 
 /* ---- data & role ---- */
 render();
