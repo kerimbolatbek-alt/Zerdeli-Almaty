@@ -668,7 +668,7 @@ const mins=t=>{const[a,b]=String(t||'0:0').split(':');return (+a||0)*60+(+b||0)}
 const S={subjects:[],tprof:[],groups:[],lessons:[],students:[],attendance:[],teachers:[],daily:[],claims:[],priv:{},pay:{},myPay:null,myPayLoaded:false};
 const UI={sf:new Set(),gso:new Set(),go:new Set(),to:new Set(),jo:new Set(),fullOpen:false,shift:'all',stu:'',stuMode:'week',stuB:null,attL:'',attD:today(),q:'',fg:'',wk:0,day:null,salM:today().slice(0,7),ctlD:today()};
 const COLS=['groups','lessons','students','attendance','teachers','daily','claims','tprof','subjects'];
-const ROLEV={director:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms'],admin:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms'],teacher:['student','today','schedule','attendance','groups','students','indiv','mypay','me']};
+const ROLEV={director:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms','users'],admin:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms'],teacher:['student','today','schedule','attendance','groups','students','indiv','mypay','me']};
 const ROLEN={director:'Директор',admin:'Әкімші',teacher:'Мұғалім'};
 let realRole='director',asT='';
 let booting=true,db=null,usr=null,ro=false,role='director',myUid=null,loaded=0,timer;
@@ -710,7 +710,7 @@ const lTitle=l=>`${gBy(l.groupId)?.name||'—'} · ${l.subject||''}`;
 const pctChip=p=>p==null?'—':`<span class="chip ${p>=85?'ok':p>=65?'mid':'bad'}">${p}%</span>`;
 const IC={today:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',schedule:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',attendance:'<path d="M5 4h11l3 3v13H5z"/><path d="M9 13l2 2 4-4"/>',control:'<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 14l2 2 4-4"/>',teachers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.5 4"/>',students:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>',groups:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',salary:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14.5" r="1.3"/>',rooms:'<path d="M4 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M2 21h20"/><path d="M16 8h3a1 1 0 0 1 1 1v12"/><circle cx="12.5" cy="12.5" r=".9" fill="currentColor"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',indiv:'<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.9-3.8 3.7-6 7-6s6.1 2.2 7 6"/>',me:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/>'};
 const icon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.more}</svg>`;
-const NAV=[['today','Бүгін','today'],['schedule','Кесте','schedule'],['attendance','Журнал','attendance'],['control','Бақылау','control'],['groups','Топтар','groups'],['indiv','Жеке сабақтар','indiv'],['teachers','Мұғалімдер','teachers'],['students','Оқушылар','students'],['rooms','Кабинеттер','rooms'],['salary','Айлық','salary'],['mypay','Айлығым','salary'],['me','Мен туралы','me']];
+const NAV=[['today','Бүгін','today'],['schedule','Кесте','schedule'],['attendance','Журнал','attendance'],['control','Бақылау','control'],['groups','Топтар','groups'],['indiv','Жеке сабақтар','indiv'],['teachers','Мұғалімдер','teachers'],['students','Оқушылар','students'],['rooms','Кабинеттер','rooms'],['salary','Айлық','salary'],['mypay','Айлығым','salary'],['me','Мен туралы','me'],['users','Пайдаланушылар','me']];
 const NAVSUB=k=>{const dow=new Date().getDay(),t=today();try{switch(k){
   case 'control':{const tt=teachersOn(t);return `бүгін ${tt.length} мұғалім`}
   case 'schedule':{const n=lessonsOn(dow).length;return n?`бүгін ${n} сабақ`:'бүгін сабақ жоқ'}
@@ -721,6 +721,7 @@ const NAVSUB=k=>{const dow=new Date().getDay(),t=today();try{switch(k){
   case 'indiv':{const n=myGr().filter(g=>g.type==='individual').length;return n?`${n} жеке сабақ`:'әзірге жоқ'}
   case 'rooms':return `${new Set(S.lessons.map(l=>String(l.room||gBy(l.groupId)?.room||'').trim().toLowerCase()).filter(Boolean)).size} кабинет`;
   case 'mypay':return 'осы айдағы есеп';
+  case 'users':return S.usersLoaded?`${S.users.length} адам · рөлдер`:'рөлдерді басқару';
   case 'me':return 'профиль, сурет, байланыс';
   case 'todayatt':return 'бүгінгі қатысу';
 }}catch(e){}return ''};
@@ -1197,7 +1198,7 @@ function drawCharts(){const B=UI.stuB;if(!B)return;for(const s of document.query
   s.innerHTML=o}}
 if(window.ResizeObserver){const chartRO=new ResizeObserver(()=>drawCharts());chartRO.observe(document.body)}
 const bandRow=b=>`<div class="tar"><label>Оқушы, бастап<input type="number" min="1" class="bmin" value="${esc(b.min??'')}"></label><label>дейін<input type="number" min="1" class="bmax" placeholder="∞" value="${esc(b.max??'')}"></label><label>₸ / сағат<input type="number" min="0" step="500" class="brate" value="${esc(b.rate??'')}"></label><button class="btn sm dng" data-act="del-band" aria-label="Жолды өшіру">×</button></div>`;
-const VIEWS={indiv:vIndiv,me:vMe,rooms:vRooms,todayatt:vTodayAtt,student:vStudent,mypay:vMyPay,today:vToday,control:vControl,schedule:vSchedule,attendance:vAtt,teachers:vTeachers,students:vStudents,groups:vGroups,salary:vSalary};
+const VIEWS={indiv:vIndiv,me:vMe,rooms:vRooms,todayatt:vTodayAtt,student:vStudent,mypay:vMyPay,today:vToday,control:vControl,schedule:vSchedule,attendance:vAtt,teachers:vTeachers,students:vStudents,groups:vGroups,salary:vSalary,users:vUsers};
 function pinHdr(){const hd=$('header.top'),nv=$('#nav');if(!hd)return;const nh=nv&&nv.innerHTML.trim()?nv.offsetHeight+parseFloat(getComputedStyle(nv).marginTop||0):0;
   hd.style.setProperty('--stk',nh?(-(hd.offsetHeight-nh-10))+'px':(-hd.offsetHeight)+'px');hd.classList.toggle('pinned',!!nh&&window.scrollY>hd.offsetHeight-nh-2)}
 addEventListener('scroll',()=>{const hd=$('header.top'),nv=$('#nav');if(hd&&nv&&nv.innerHTML.trim())hd.classList.toggle('pinned',window.scrollY>hd.offsetHeight-nv.offsetHeight-16)},{passive:true});
@@ -1557,6 +1558,23 @@ function trendPanel(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=trend]');if(b){UI.trend=b.dataset.v;render()}});
 
+
+/* ---- пайдаланушылар мен рөлдер (тек директор) ---- */
+const ROLEL={teacher:'Мұғалім',admin:'Әкімші',director:'Директор'};
+function loadUsers(force){if(!window.SB||loadUsers.p)return;if(S.usersLoaded&&!force)return;loadUsers.p=SB.from('profiles').select('user_id,name,email,role,created_at').order('created_at').then(({data,error})=>{loadUsers.p=null;if(!error){S.users=data||[];S.usersLoaded=true;if(!dlg.open)render()}else toast('Тізім жүктелмеді')})}
+function vUsers(){
+  if(!S.usersLoaded){loadUsers();return '<div class="bar"><h2>Пайдаланушылар</h2></div><div class="panel"><div class="skl"></div><div class="skl"></div><div class="skl"></div></div>'}
+  const tOf=uid=>S.teachers.find(t=>t.userId===uid),ini=n=>esc(String(n||'?').trim().split(/\s+/).map(x=>x[0]||'').slice(0,2).join('').toUpperCase());
+  const rows=S.users.map(u=>{const me=u.user_id===myUid,t=tOf(u.user_id);return `<div class="urow"><div class="av sm">${ini(u.name)}</div><div class="uinf"><b>${esc(u.name||'—')}${me?' <span class="chip blu">сіз</span>':''}</b><small>${esc(u.email||'')}${t?` · мұғалім: ${esc(t.name)}`:u.role==='teacher'?' · мұғалімге әлі байланбаған':''}</small></div><select class="urole" data-uid="${esc(u.user_id)}" aria-label="${esc(u.name||'')} рөлі" ${me?'disabled title="Өз рөліңізді өзгерте алмайсыз"':''}>${Object.entries(ROLEL).map(([v,l])=>`<option value="${v}" ${u.role===v?'selected':''}>${l}</option>`).join('')}</select></div>`}).join('');
+  return `<div class="bar"><h2>Пайдаланушылар <span class="cntb">${S.users.length}</span></h2><div class="f"><button type="button" class="btn sm" data-act="users-reload">↻ Жаңарту</button></div></div><p class="sumline" style="margin:-6px 0 16px">Сайтта тіркелгендердің бәрі. Рөлді тек директор өзгертеді: әкімші мен мұғалім өз рөлін де, басқалардың рөлін де өзгерте алмайды. Жаңа тіркелген адам алдымен «Мұғалім» болады.</p><div class="ulist">${rows||'<p class="empty">Әзірге ешкім тіркелмеген</p>'}</div>`;
+}
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-act=users-reload]'))loadUsers(true)});
+document.addEventListener('change',async e=>{const s=e.target;if(!s.classList?.contains('urole'))return;if(realRole!=='director'){s.value=S.users.find(x=>x.user_id===s.dataset.uid)?.role||s.value;return}
+  const uid=s.dataset.uid,role=s.value,u=S.users.find(x=>x.user_id===uid),prev=u?.role;s.disabled=true;
+  const {data,error}=await SB.from('profiles').update({role}).eq('user_id',uid).select('role');s.disabled=false;
+  if(error||!data?.length){s.value=prev;toast(/директор қалуы/.test(error?.message||'')?'Жүйеде кемінде бір директор қалуы керек':'Рөл өзгермеді');return}
+  if(u)u.role=role;toast(`${u?.name||''}: ${ROLEL[role].toLowerCase()} рөлі берілді`)});
+
 /* ---- data & role ---- */
 render();
 (async()=>{
@@ -1640,6 +1658,7 @@ th,td{border-color:rgba(255,255,255,.7)}
 .slist{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;gap:10px;overflow:visible!important}
 .slist>.srow{background:rgba(255,255,255,.82)!important;border:1px solid #cfe0c2!important;border-radius:16px;box-shadow:0 4px 14px -8px rgba(31,64,20,.28)}
 .slist>.srow .ib{border-color:#cfe0c2!important}
+.ulist{display:grid;gap:10px}.urow{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;background:rgba(255,255,255,.82);border:1px solid #cfe0c2;border-radius:16px;box-shadow:0 4px 14px -8px rgba(31,64,20,.28)}.urow .uinf b{display:block;font-size:16px}.urow .uinf small{display:block;color:var(--mut);font-size:13px;margin-top:2px;overflow-wrap:anywhere}.urow select{width:auto;min-width:140px}@media(max-width:480px){.urow{grid-template-columns:40px minmax(0,1fr)}.urow select{grid-column:2;width:100%}}
 .clr>:first-child{white-space:nowrap}.clr .m{white-space:nowrap;display:flex;align-items:center}.clr .m .tri{margin-left:6px}
 @media(max-width:480px){.clr .m .tri{width:20px;height:20px;margin-left:5px}}
 </style>
