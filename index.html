@@ -768,7 +768,9 @@ function del(col,id){
   return db.collection(col).doc(id).delete().catch(fail);
 }
 function fail(e){toast(e?.code==='quota_exceeded'?'Дерекқор толды: ескі жазбаларды өшіріңіз':e?.code==='invalid_argument'?'Бұл әрекетке құқығыңыз жоқ':'Сақталмады, қайталап көріңіз');throw e}
-function upsertLocal(col,id,o){const i=S[col].findIndex(a=>a.id===id);i<0?S[col].push({...o,id}):S[col][i]={...o,id};render();if(db)save(col,id,o).catch(()=>{})}
+const PEND=new Map(),stab=v=>v&&typeof v==='object'?Array.isArray(v)?'['+v.map(stab).join(',')+']':'{'+Object.keys(v).filter(k=>k!=='id'&&v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stab(v[k])).join(',')+'}':JSON.stringify(v??null);
+function applyPend(col,rows){if(!PEND.size)return rows;const now=Date.now(),m=new Map(rows.map(r=>[r.id,r]));for(const [k,p] of PEND){if(p.col!==col)continue;const cur=m.get(p.id);if(now-p.t>20000||(now-p.t>4000&&cur&&stab(cur)===p.s)){PEND.delete(k);continue}m.set(p.id,{...p.d,id:p.id})}return [...m.values()]}
+function upsertLocal(col,id,o){PEND.set(col+'/'+id,{col,id,d:JSON.parse(JSON.stringify(o)),s:stab(o),t:Date.now()});const i=S[col].findIndex(a=>a.id===id);i<0?S[col].push({...o,id}):S[col][i]={...o,id};render();if(db)save(col,id,o).catch(()=>{PEND.delete(col+'/'+id)})}
 
 /* ---- lessons, attendance, scores ---- */
 const attV=()=>{if(isStaff())return S.attendance;const ids=new Set(vis().map(l=>l.id));return S.attendance.filter(a=>ids.has(a.lessonId))};
@@ -1728,7 +1730,7 @@ render();
   const got=new Set(),done=c=>{if(!got.has(c)){got.add(c);loaded++}if(loaded>=COLS.length)clearTimeout(timer)};
   timer=setTimeout(()=>{if(loaded<COLS.length){loaded=COLS.length;render();toast('Деректер әлі жүктелмеді — байланысты тексеріңіз')}},10000);
   for(const col of COLS){
-    db.collection(col).onSnapshot(snap=>{const rows=snap.docs.map(d=>({...d.data(),id:d.id}));if(col==='daily')S._dr=rows;else S[col]=rows;if(col==='daily'||col==='attendance')mergeSent();done(col);if(dlg.open)return;render()},
+    db.collection(col).onSnapshot(snap=>{const rows=applyPend(col,snap.docs.map(d=>({...d.data(),id:d.id})));if(col==='daily')S._dr=rows;else S[col]=rows;if(col==='daily'||col==='attendance')mergeSent();done(col);if(dlg.open)return;render()},
       ()=>{done(col);render()});
   }
   if(role!=='teacher')db.collection('stats').onSnapshot(snap=>{S.stats=snap.docs.map(d=>({...d.data(),id:d.id}));S.statsLoaded=true;if(!dlg.open)render()},()=>{S.statsLoaded=true;render()});
