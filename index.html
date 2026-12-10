@@ -672,7 +672,7 @@ const dLabel=s=>{const[y,m,d]=String(s).split('-');return +d+' '+(MON[+m-1]||'')
 const mins=t=>{const[a,b]=String(t||'0:0').split(':');return (+a||0)*60+(+b||0)};
 const S={subjects:[],tprof:[],groups:[],lessons:[],students:[],attendance:[],teachers:[],daily:[],claims:[],priv:{},pay:{},myPay:null,myPayLoaded:false};
 const UI={sf:new Set(),gso:new Set(),go:new Set(),to:new Set(),jo:new Set(),fullOpen:false,shift:'all',stu:'',stuMode:'week',stuB:null,attL:'',attD:today(),q:'',fg:'',wk:0,day:null,salM:today().slice(0,7),ctlD:today()};
-const COLS=['groups','lessons','students','attendance','teachers','daily','claims','tprof','subjects','curators'];
+const COLS=['groups','lessons','students','attendance','teachers','daily','claims','tprof','subjects','curators','rooms'];
 const ROLEV={director:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms'],admin:['todayatt','student','today','control','schedule','attendance','teachers','students','groups','indiv','rooms','me'],teacher:['student','today','schedule','attendance','groups','students','indiv','mypay','me'],curator:['student','today','control','groups','students','me']};
 const ROLEN={director:'Директор',admin:'Әкімші',teacher:'Мұғалім',curator:'Куратор'};
 let realRole='director',asT='';
@@ -939,21 +939,34 @@ function vRooms(){
   UI.ro=UI.ro||new Set();
   const rn=l=>String(l.room||gBy(l.groupId)?.room||'').trim(),rk=r=>r.toLowerCase().replace(/\s+/g,'')||'_none';
   const map=new Map();for(const l of S.lessons){const k=rk(rn(l));if(!map.has(k))map.set(k,{k,name:rn(l)||'Кабинетсіз',ls:[]});map.get(k).ls.push(l)}
+  for(const d of S.rooms||[]){const nm=String(d.name||'').trim();if(!nm)continue;const k=rk(nm);if(!map.has(k))map.set(k,{k,name:nm,ls:[]});map.get(k).doc=d}
   const rooms=[...map.values()].sort((a,b)=>(a.k==='_none')-(b.k==='_none')||a.name.localeCompare(b.name,'kk',{numeric:true}));
   const td=new Date().getDay(),now=new Date(),nm=now.getHours()*60+now.getMinutes(),ws=weekDates();
   const order=[1,2,3,4,5,6,0];
-  const head=`<div class="bar"><h2>Кабинеттер</h2></div><p class="sumline">${rooms.filter(r=>r.k!=='_none').length} кабинет. Кабинетті бассаңыз, онда қай күні, қай уақытта, қай топта қандай сабақ болатыны ашылады.</p>`;
+  const head=`<div class="bar"><h2>Кабинеттер</h2>${isStaff()?'<div class="f"><button class="btn pri" data-act="room-add">+ Кабинет қосу</button></div>':''}</div><p class="sumline">${rooms.filter(r=>r.k!=='_none').length} кабинет. Кабинетті бассаңыз, онда қай күні, қай уақытта, қай топта қандай сабақ болатыны ашылады.</p>`;
   if(!rooms.length)return head+emptyBox('🚪','Кабинет жоқ','Сабақтарға кабинет жазылғанда осында шығады.');
   return head+`<div class="tlist">${rooms.map(r=>{const op=UI.ro.has(r.k),wk=r.ls.reduce((a,l)=>a+(l.days||[]).length,0),gs=new Set(r.ls.map(l=>l.groupId)).size;
     const todayL=r.ls.filter(l=>(l.days||[]).includes(td)).sort(byStart),live=todayL.find(l=>mins(l.start)<=nm&&nm<mins(l.end));
     const ini=(r.name.match(/\d+(?:-\d+)?/)||['—'])[0];
     const sub=live?`<span style="color:#d9822b;font-weight:600">қазір: ${esc(gBy(live.groupId)?.name||'—')} · ${esc(live.subject)}</span>`:(todayL.length?`бүгін ${todayL.length} сабақ · ${esc(todayL[0].start)}–${esc(todayL[todayL.length-1].end)}`:'бүгін сабақ жоқ');
     let body='';
-    if(op){body=`<div class="trb">${order.filter(d=>r.ls.some(l=>(l.days||[]).includes(d))).map(d=>{const dl=r.ls.filter(l=>(l.days||[]).includes(d)).sort((a,b)=>byStart(a,b)||byName(gBy(a.groupId)||{},gBy(b.groupId)||{}));const date=ymd(ws[(d+6)%7]);
+    if(op){body=`<div class="trb">${r.doc?.note?`<p class="m" style="margin:0">${esc(r.doc.note)}</p>`:''}${!r.ls.length?'<p class="m" style="margin:0">Бұл кабинетте әзірге сабақ жоқ</p>':''}${order.filter(d=>r.ls.some(l=>(l.days||[]).includes(d))).map(d=>{const dl=r.ls.filter(l=>(l.days||[]).includes(d)).sort((a,b)=>byStart(a,b)||byName(gBy(a.groupId)||{},gBy(b.groupId)||{}));const date=ymd(ws[(d+6)%7]);
       return `<div class="rday ${d===td?'td':''}"><div class="tgl">${DOWL[d]}${d===td?' <span class="chip ok">бүгін</span>':''}</div>${dl.map(l=>{const clash=dl.some(x=>x!==l&&mins(x.start)<mins(l.end)&&mins(l.start)<mins(x.end)&&!(x.teacherId&&x.teacherId===l.teacherId&&x.start===l.start&&x.subject===l.subject)),now_=d===td&&mins(l.start)<=nm&&nm<mins(l.end);
-        return `<div class="rrow ${clash?'clash':''} ${now_?'live':''}"><span class="rt"><b>${esc(l.start)}</b><small>${esc(l.end)}</small></span><span class="ri"><span class="cg">${lgLink(l)}</span><b>${jLink(l,l.subject,date)}</b><small>${tLink(l.teacherId)}</small></span>${clash?'<span class="chip bad">Қабаттасу</span>':now_?'<span class="chip mid">қазір</span>':''}</div>`}).join('')}</div>`}).join('')}</div>`}
-    return `<article class="tcd tr ${op?'open':''}"><button type="button" class="trh" data-act="rtog" data-id="${esc(r.k)}" aria-expanded="${op}"><span class="av">${esc(ini)}</span><span class="tnm"><b>${esc(r.name)}<span class="tri" aria-hidden="true"></span></b><span>${sub}</span></span><span class="trs"><span class="trm trk">${gs} топ</span><span class="trm">${wk} сабақ/апта</span></span></button>${body}</article>`}).join('')}</div>`;
+        return `<div class="rrow ${clash?'clash':''} ${now_?'live':''}"><span class="rt"><b>${esc(l.start)}</b><small>${esc(l.end)}</small></span><span class="ri"><span class="cg">${lgLink(l)}</span><b>${jLink(l,l.subject,date)}</b><small>${tLink(l.teacherId)}</small></span>${clash?'<span class="chip bad">Қабаттасу</span>':now_?'<span class="chip mid">қазір</span>':''}</div>`}).join('')}</div>`}).join('')}${isStaff()&&r.k!=='_none'?`<div class="tra"><button class="btn sm" data-act="room-ed" data-id="${esc(r.k)}">✎ Өзгерту</button></div>`:''}</div>`}
+    return `<article class="tcd tr ${op?'open':''}"><button type="button" class="trh" data-act="rtog" data-id="${esc(r.k)}" aria-expanded="${op}"><span class="av">${esc(ini)}</span><span class="tnm"><b>${esc(r.name)}<span class="tri" aria-hidden="true"></span></b><span>${r.doc?.cap?`${esc(r.doc.cap)} орын · `:''}${sub}</span></span><span class="trs"><span class="trm trk">${gs} топ</span><span class="trm">${wk} сабақ/апта</span></span></button>${body}</article>`}).join('')}</div>`;
 }
+const rmK=r=>String(r||'').toLowerCase().replace(/\s+/g,'')||'_none';
+function roomNames(){const m=new Map();for(const l of S.lessons){const n=String(l.room||gBy(l.groupId)?.room||'').trim();if(n)m.set(rmK(n),n)}for(const d of S.rooms||[]){const n=String(d.name||'').trim();if(n)m.set(rmK(n),n)}return [...m.values()].sort((a,b)=>a.localeCompare(b,'kk',{numeric:true}))}
+function roomForm(k){const doc=k?(S.rooms||[]).find(d=>rmK(d.name)===k):null,l0=k?S.lessons.find(l=>rmK(l.room||gBy(l.groupId)?.room)===k):null,nm0=doc?.name||String(l0?.room||gBy(l0?.groupId)?.room||'').trim(),used=k?S.lessons.filter(l=>rmK(l.room||gBy(l.groupId)?.room)===k).length:0;
+  const strip=(o,room)=>{const {id,...r}=o;return {...r,room}};
+  form(k?'Кабинет: '+nm0:'Жаңа кабинет',[{k:'name',l:'Атауы',r:1,ph:'мысалы, 12-каб'},{k:'cap',l:'Орын саны',t:'number'},{k:'note',l:'Ескертпе',t:'area',ph:'Қабаты, жабдығы, т.б.'}],{name:nm0,cap:doc?.cap||'',note:doc?.note||''},async o=>{
+    const name=o.name.trim(),nk=rmK(name),id=doc?.id||('r'+Math.random().toString(36).slice(2,9)),ps=[save('rooms',id,{name,cap:+o.cap||null,note:o.note||''})];let n=0;
+    if(k&&nk!==k){for(const l of S.lessons)if(rmK(l.room)===k){n++;ps.push(save('lessons',l.id,strip(l,name)))}for(const g of S.groups)if(rmK(g.room)===k){n++;ps.push(save('groups',g.id,strip(g,name)))}}
+    await Promise.all(ps);toast(n?`Сақталды · ${n} жазбада кабинет атауы жаңарды`:'Сақталды')},
+    k?()=>{const ps=[];for(const l of S.lessons)if(rmK(l.room)===k)ps.push(save('lessons',l.id,strip(l,'')));for(const g of S.groups)if(rmK(g.room)===k)ps.push(save('groups',g.id,strip(g,'')));if(doc)ps.push(del('rooms',doc.id));Promise.all(ps).then(()=>toast(used?`Кабинет өшірілді · ${used} сабақтан алынды`:'Кабинет өшірілді'))}:null,
+    o=>{const nk=rmK(o.name);if(nk!==k&&roomNames().some(n=>rmK(n)===nk))return 'Бұл атпен кабинет бар.';if(k&&used&&nk!==k)return null;return null})
+  if(k&&used){const n=document.createElement('p');n.className='sumline';n.style.margin='0';n.textContent=`Бұл кабинетте ${used} сабақ бар. Атауын өзгертсеңіз, сол сабақтарда да өзгереді. Өшірсеңіз, сабақтардан кабинет алынады.`;frm.querySelector('.fb')?.before(n)}}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=room-add],[data-act=room-ed]');if(!b||!isStaff())return;roomForm(b.dataset.act==='room-ed'?b.dataset.id:'')});
 function vSchedule(){
   if(role==='teacher'&&!meT())return vClaim();
   UI.wk=0;const ws=weekDates(),used=[1,2,3,4,5,6,0].filter(dw=>lessonsOn(dw).length),td=new Date().getDay();
@@ -1146,7 +1159,7 @@ function indivForm(){
   dlg.showModal();
 }
 function indivFormOld(){
-  form('Жаңа жеке сабақ',[{k:'name',l:'Оқушының аты-жөні',r:1},{k:'phone',l:'Ата-анасының телефоны',t:'tel'},{k:'cls',l:'Сыныбы',t:'select',o:[['','—'],...[1,2,3,4,5,6,7,8,9,10,11].map(n=>[String(n),n+'-сынып'])]},{k:'subject',l:'Пән',r:1,dl:1},{k:'teacherId',l:'Мұғалім',t:'select',o:tOpts(),r:1},{k:'days',l:'Күндері',t:'days',r:1},{k:'start',l:'Басталуы',t:'time',r:1},{k:'end',l:'Аяқталуы',t:'time',r:1},{k:'room',l:'Кабинет'}],{start:'15:00',end:'16:00',days:[]},
+  form('Жаңа жеке сабақ',[{k:'name',l:'Оқушының аты-жөні',r:1},{k:'phone',l:'Ата-анасының телефоны',t:'tel'},{k:'cls',l:'Сыныбы',t:'select',o:[['','—'],...[1,2,3,4,5,6,7,8,9,10,11].map(n=>[String(n),n+'-сынып'])]},{k:'subject',l:'Пән',r:1,dl:1},{k:'teacherId',l:'Мұғалім',t:'select',o:tOpts(),r:1},{k:'days',l:'Күндері',t:'days',r:1},{k:'start',l:'Басталуы',t:'time',r:1},{k:'end',l:'Аяқталуы',t:'time',r:1},{k:'room',l:'Кабинет',dl:roomNames}],{start:'15:00',end:'16:00',days:[]},
   o=>{const r=()=>Math.random().toString(36).slice(2,10),gid='ig'+r(),lid='il'+r(),sid='is'+r();
     save('groups',gid,{name:`Жеке · ${o.name}${o.cls?` (${o.cls}-сынып)`:''}`,type:'individual'}).then(()=>save('lessons',lid,{groupId:gid,subject:o.subject,teacherId:o.teacherId,days:o.days,start:o.start,end:o.end,room:o.room})).then(()=>save('students',sid,{name:o.name,phone:o.phone,groupId:gid,lessons:[],joined:today(),status:'active'})).then(()=>toast('Жеке сабақ қосылды'))},null,o=>lessonClash({...o,groupId:''},null));
 }
@@ -1295,7 +1308,7 @@ function field(f,v){
   if(f.t==='groups')return `<div><div style="font-size:14px;font-weight:500;margin-bottom:6px">${f.l}</div><div class="dchk" style="max-height:220px;overflow:auto">${S.groups.slice().sort(byName).map(g=>`<label><input type="checkbox" name="${f.k}" value="${esc(g.id)}" ${(v||[]).includes(g.id)?'checked':''}>${esc(g.name)}</label>`).join('')}</div></div>`;
   if(f.t==='area')return `<label for="${id}">${f.l}<textarea id="${id}" name="${f.k}" rows="3" placeholder="${esc(f.ph||'')}">${esc(v??'')}</textarea></label>`;
   if(f.t==='select')return `<label for="${id}">${f.l}<select id="${id}" name="${f.k}">${f.o.map(([a,b])=>`<option value="${esc(a)}" ${String(v)===String(a)?'selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
-  return `<label for="${id}">${f.l}<input id="${id}" name="${f.k}" type="${f.t||'text'}" value="${esc(v??'')}" ${f.dl?`list="${id}-dl" autocomplete="off"`:''} ${f.t==='number'?`step="${f.step||1}" inputmode="decimal"`:''}></label>${f.dl?`<datalist id="${id}-dl">${subjCat().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:''}`;
+  return `<label for="${id}">${f.l}<input id="${id}" name="${f.k}" type="${f.t||'text'}" value="${esc(v??'')}" ${f.dl?`list="${id}-dl" autocomplete="off"`:''} ${f.t==='number'?`step="${f.step||1}" inputmode="decimal"`:''}></label>${f.dl?`<datalist id="${id}-dl">${(typeof f.dl==='function'?f.dl():subjCat()).map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`:''}`;
 }
 function lessonsPicker(gid,selArr,extra){const sel=new Set(selArr),srt=ls=>ls.sort((a,b)=>byStart(a,b)||String(a.subject).localeCompare(b.subject,'kk'));
   const row=l=>`<label><input type="checkbox" name="lessons" value="${esc(l.id)}" ${sel.has(l.id)?'checked':''}><span>${esc(l.subject)}<small>${(l.days||[]).map(d=>DOW[d]).join(', ')} · ${esc(l.start)}–${esc(l.end)}${l.teacherId?' · '+esc(tName(l.teacherId)):''}</small></span></label>`;
@@ -1430,7 +1443,7 @@ function lessonForm2Old(l={}){
   dlg.showModal();
 }
 function lessonFormOld(l={}){
-  form(l.id?'Сабақты өзгерту':'Жаңа сабақ',[{k:'groupId',l:'Топ',t:'select',o:gOpts(),r:1},{k:'subject',l:'Пән',r:1,dl:1},{k:'teacherId',l:'Мұғалім',t:'select',o:tOpts()},{k:'days',l:'Күндері',t:'days',r:1},{k:'start',l:'Басталуы',t:'time',r:1},{k:'end',l:'Аяқталуы',t:'time',r:1},{k:'room',l:'Кабинет'}],
+  form(l.id?'Сабақты өзгерту':'Жаңа сабақ',[{k:'groupId',l:'Топ',t:'select',o:gOpts(),r:1},{k:'subject',l:'Пән',r:1,dl:1},{k:'teacherId',l:'Мұғалім',t:'select',o:tOpts()},{k:'days',l:'Күндері',t:'days',r:1},{k:'start',l:'Басталуы',t:'time',r:1},{k:'end',l:'Аяқталуы',t:'time',r:1},{k:'room',l:'Кабинет',dl:roomNames}],
   {days:[],start:'15:00',end:'16:00',...l},o=>save('lessons',l.id,o).then(()=>toast('Сабақ сақталды')),l.id?()=>del('lessons',l.id):null,o=>lessonClash(o,l.id));
 }
 function stuClash(ids){const ls=ids.map(lBy).filter(Boolean),out=[];ls.forEach((a,i)=>ls.slice(i+1).forEach(b=>{const d=(a.days||[]).filter(x=>(b.days||[]).includes(x));if(d.length&&mins(a.start)<mins(b.end)&&mins(b.start)<mins(a.end))out.push(`<li>${d.map(x=>DOW[x]).join(', ')}: <b>${esc(gBy(a.groupId)?.name||'—')} · ${esc(a.subject)}</b> (${esc(a.start)}–${esc(a.end)}) және <b>${esc(gBy(b.groupId)?.name||'—')} · ${esc(b.subject)}</b> (${esc(b.start)}–${esc(b.end)})</li>`)}));return out.length?`<b>Оқушы сақталмады: сабақтар бір уақытқа түсіп тұр</b><ul>${out.join('')}</ul>Біреуін ғана қалдырыңыз.`:''}
