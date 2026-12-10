@@ -981,7 +981,7 @@ function vAtt(){
   if(!dayL.length)return head+emptyBox('📘','Бұл күні сабақ жоқ','Басқа күнді таңдаңыз.');
   const card=l=>{const g=gBy(l.groupId),doc=attOf(l.id,UI.attD),n=inLesson(l).length,mk=Object.keys(doc?.marks||{}).length,op=UI.attL===l.id,room=l.room||g?.room;
     const st=n&&mk>=n?'<span class="chip ok">✓ Толтырылды</span>':'<span class="chip bad">✕ Толтырылмады</span>';
-    return `<article class="jlc ${op?'open':''}"><button type="button" class="jlh" data-act="jopen" data-id="${esc(l.id)}" aria-expanded="${op}"><span class="ltm"><b>${esc(l.start)}</b><span>${esc(l.end)}</span></span><span class="lg"><span class="lgn">${lgTxt(l)}</span><b class="lgs">${esc(l.subject)}<span class="tri" aria-hidden="true"></span></b><small>${isStaff()?esc(tName(l.teacherId)||'мұғалім белгіленбеген'):''}${room?`<span class="sep">|</span>${esc(room)}`:''}<span class="sep">|</span>${n} оқушы</small></span><span class="jst">${st}</span></button>${op?`<div class="jlb">${jLock()?`<p class="note" style="margin:12px 0 4px">🔒 ${LOCKMSG}.</p>`:''}${attBody(l)}</div>`:''}</article>`};
+    return `<article class="jlc ${op?'open':''}" id="JL-${esc(l.id)}"><button type="button" class="jlh" data-act="jopen" data-id="${esc(l.id)}" aria-expanded="${op}"><span class="ltm"><b>${esc(l.start)}</b><span>${esc(l.end)}</span></span><span class="lg"><span class="lgn">${lgTxt(l)}</span><b class="lgs">${esc(l.subject)}<span class="tri" aria-hidden="true"></span></b><small>${isStaff()?esc(tName(l.teacherId)||'мұғалім белгіленбеген'):''}${room?`<span class="sep">|</span>${esc(room)}`:''}<span class="sep">|</span>${n} оқушы</small></span><span class="jst">${st}</span></button>${op?`<div class="jlb">${jLock()?`<p class="note" style="margin:12px 0 4px">🔒 ${LOCKMSG}.</p>`:''}${attBody(l)}</div>`:''}</article>`};
   if(!isStaff())return head+`<div class="jls">${dayL.map(card).join('')}</div>`;
   const filled=l=>{const n=inLesson(l).length,mk=Object.keys(attOf(l.id,UI.attD)?.marks||{}).length;return n&&mk>=n};
   const tot=dayL.length,dn=dayL.filter(filled).length,jv=UI.jv||'time';
@@ -1218,6 +1218,7 @@ function render(){
   const keep=document.activeElement?.id;
   heroTop='';const _body=VIEWS[v]();
   $('#view').innerHTML=(v==='today'&&(role!=='teacher'||meT())?homeTiles():'')+(v==='today'?heroTop:'')+_body;heroTop='';
+  if(UI.jlFocus&&v==='attendance'){const el=document.getElementById('JL-'+UI.jlFocus);UI.jlFocus='';if(el)requestAnimationFrame(()=>requestAnimationFrame(()=>{el.scrollIntoView({block:'start'});const h=document.querySelector('header.top')?.getBoundingClientRect().bottom||0;window.scrollBy(0,el.getBoundingClientRect().top-Math.max(h,0)-12)}))}
   if(v==='students')stRows();
   if(v==='teachers')names();
   if(v==='student')drawCharts();
@@ -1449,7 +1450,7 @@ document.addEventListener('click',e=>{
   else if(a==='add-student')studentForm({groupId:b.dataset.g||UI.fg});else if(a==='edit-student')studentForm(sBy(id));
   else if(a==='go-t'){navPush();UI.to.add(id);UI.scrollTo='T-'+id;if(location.hash==='#teachers')render();else{navSkip=true;location.hash='teachers'}}
   else if(a==='go-g'){const g=gBy(id),m=String(g?.name||'').match(/(\d+)\s*-?\s*сынып/i);navPush();UI.gso.add(m?+m[1]:0);UI.go.add(id);UI.scrollTo='G-'+id;if(location.hash==='#groups')render();else{navSkip=true;location.hash='groups'}}
-  else if(a==='go-att'){navPush();UI.jo=new Set();UI.attL=id;UI.attD=b.dataset.d||today();if(location.hash==='#attendance')render();else{UI.goAtt=true;navSkip=true;location.hash='attendance'}}
+  else if(a==='go-att'){navPush();UI.jo=new Set();UI.attL=id;UI.attD=b.dataset.d||today();UI.jlFocus=id;if(location.hash==='#attendance')render();else{UI.goAtt=true;navSkip=true;location.hash='attendance'}}
   else if(a==='wk'){UI.wk=v==='0'?0:UI.wk+(+v);render()}
   else if(a==='day'){UI.day=+v;render()}
   else if(a==='shift'){UI.shift=v;render()}
