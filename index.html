@@ -31,6 +31,17 @@ input,select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-
 .tcd.gx{background:linear-gradient(135deg,rgba(255,236,204,.85),rgba(255,248,236,.7))!important;border:1.5px solid #f0b357!important;box-shadow:0 10px 30px -14px rgba(214,130,20,.5),inset 0 1px 0 rgba(255,255,255,.85)!important;margin-top:4px}
 .tcd.gx .av{background:linear-gradient(135deg,#f7b844,#ec8a2a);color:#fff;border-color:transparent}
 .tcd.gx .tnm>span{color:#a5621a}
+.tcd.gx{--blue:#e0861c;--blue2:#fff1df;--ok:#b5650f;--ok2:#ffeacd}
+.tcd.gx .tri{background:#ffe3bd}.tcd.gx [aria-expanded=true] .tri{background:#e0861c}.tcd.gx button:hover .tri{background:#ffd49b}.tcd.gx [aria-expanded=true]:hover .tri{background:#c9720f}
+.tcd.gx .tsec{background:rgba(255,251,244,.78)!important;border:1px solid #f5d6a8!important;box-shadow:0 8px 24px -16px rgba(200,120,20,.45),inset 0 1px 0 rgba(255,255,255,.9)!important}
+.tcd.gx .tsec.open{border-color:#efb35c!important}
+.tcd.gx .glr{border-color:#f5d6a8!important}
+.tcd.gx .btn.pri{box-shadow:0 6px 18px -8px rgba(214,120,20,.75)}
+.tcd.gx .btn:not(.pri){border-color:#f5d6a8}
+.tcd.gx .tra{flex-wrap:wrap;border-top-color:#f5d6a8}
+.tcd.gx .gsj i,.tcd.gx .gla span{color:#9a560c;background:#ffe9c9}
+.tcd.gx .gla span a{color:inherit}
+.tcd.gx .lnk{color:#b5650f}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
