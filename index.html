@@ -1966,7 +1966,7 @@ render();
   const got=new Set(),done=c=>{if(!got.has(c)){got.add(c);loaded++}if(loaded>=COLS.length)clearTimeout(timer)};
   timer=setTimeout(()=>{if(loaded<COLS.length){loaded=COLS.length;render();toast('Деректер әлі жүктелмеді — байланысты тексеріңіз')}},10000);
   for(const col of COLS){
-    db.collection(col).onSnapshot(snap=>{const rows=applyPend(col,snap.docs.map(d=>({...d.data(),id:d.id})));if(col==='daily')S._dr=rows;else S[col]=rows;if(col==='daily'||col==='attendance')mergeSent();done(col);if(dlg.open)return;render()},
+    db.collection(col).onSnapshot(snap=>{const rows=applyPend(col,snap.docs.map(d=>({...d.data(),id:d.id})));if(col==='daily')S._dr=rows;else S[col]=rows;if(col==='daily'||col==='attendance')mergeSent();done(col);if(col==='teachers'&&role==='teacher'&&myUid){const lk=S.teachers.some(t=>t.userId===myUid);if(lk&&S.__nolink){location.reload();return}if(!lk)S.__nolink=true}if(dlg.open)return;render()},
       ()=>{done(col);render()});
   }
   if(role!=='teacher')db.collection('stats').onSnapshot(snap=>{S.stats=snap.docs.map(d=>({...d.data(),id:d.id}));S.statsLoaded=true;if(!dlg.open)render()},()=>{S.statsLoaded=true;render()});
