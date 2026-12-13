@@ -1603,7 +1603,18 @@ document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-ac
   catch(err){toast('Жіберілмеді, қайталап көріңіз')}finally{TG.busy=false;tgLoad()}});
 document.addEventListener('click',e=>{const b=e.target.closest?.('.jnm');if(b&&jAnyDirty()&&!jLeave()){e.stopImmediatePropagation();e.preventDefault()}},true);
 const isRuG=gid=>/орыс|рус/i.test(gBy(gid)?.name||'');
-function jSummary(l){const d=UI.attD,doc=(UI.jd&&UI.jd.id===l.id+'_'+d?UI.jd.o:attOf(l.id,d))||{},m=doc.marks||{},sc=doc.scores||{},hk=doc.hwk||{},ts=doc.test||{},list=inLesson(l);
+const SUBJ_RU={'математика':'Математика','ағылшын тілі':'Английский язык','қазақ тілі':'Казахский язык','орыс тілі':'Русский язык','жаратылыстану':'Естествознание','физика':'Физика'};
+function soloMsg(s,l,a,ru){const subj=ru?SUBJ_RU[nsub(l.subject)]||l.subject:l.subject,low=String(subj||'').charAt(0).toLowerCase()+String(subj||'').slice(1),mk=a.marks?.[s.id],here=mk==='p'||mk==='l',sc=a.scores?.[s.id],hk=a.hwk?.[s.id],ts=a.test?.[s.id],has=v=>v!=null&&v!=='',tp=String(a.topic||'').trim();
+  const L=[ru?'Здравствуйте! 🫶':'Сәлеметсіз бе! 🫶'];
+  if(here){L.push(ru?`Сегодня ${s.name} на уроке «${subj}»${tp?` изучал(а) тему «${tp}»`:''}.`:`Бүгін ${s.name} ${low} сабағында${tp?` «${tp}» тақырыбын оқыды`:' болды'}.`);
+    if(mk==='l')L.push(ru?'Опоздал(а) на урок.':'Сабаққа кешігіп келді.');
+    if(has(sc))L.push(`${ru?'Активность на уроке':'Сабақтағы белсенділігі'}: ${sc}/10`);
+    if(has(hk))L.push(`${ru?'Домашнее задание с прошлого урока':'Өткен сабақтың үй жұмысы'}: ${hk==='no'?(ru?'не выполнено':'орындалмаған'):`${hk}/${a.hwMax||10}`}`)}
+  else L.push(ru?`Сегодня ${s.name} не смог(ла) прийти на урок «${subj}».`:`Бүгін ${s.name} ${low} сабағына келе алмады.`);
+  if(has(ts)){const tn=String(a.testName||'').replace(/\s*тақырыб\S*\s+бойынша.*$/i,'').replace(/^\s*(зач[её]т\s+)?по\s+теме\s*/i,'').replace(/^[«"]|[»"]$/g,'').trim();L.push(ru?`На прошлом уроке был зачёт${tn?` по теме «${tn}»`:''}, оценка: ${ts}/${a.testMax||10}`:`Өткен сабақта${tn?` «${tn}» тақырыбы бойынша`:''} зачет алынған, бағасы: ${ts}/${a.testMax||10}`)}
+  if(a.hw)L.push(`${ru?'Задание на дом':'Үйге'}: ${String(a.hw).trim().replace(/\s*(берілді|задано)\.?$/i,'').replace(/\.$/,'')}.`);
+  return L.join('\n')}
+function jSummary(l){{const d0=UI.attD,dc=(UI.jd&&UI.jd.id===l.id+'_'+d0?UI.jd.o:attOf(l.id,d0))||{},ls=inLesson(l);if(gBy(l.groupId)?.type==='individual'&&ls.length===1)return {txt:soloMsg(ls[0],l,dc,isRuG(ls[0].groupId)),un:dc.marks?.[ls[0].id]?0:1}}const d=UI.attD,doc=(UI.jd&&UI.jd.id===l.id+'_'+d?UI.jd.o:attOf(l.id,d))||{},m=doc.marks||{},sc=doc.scores||{},hk=doc.hwk||{},ts=doc.test||{},list=inLesson(l);
   const fn=x=>{const p=String(x.name||'').trim().split(/\s+/);return p.length>1?p[p.length-1]:p[0]},cnt={};for(const x of list){const k=fn(x);cnt[k]=(cnt[k]||0)+1}
   const nm=x=>cnt[fn(x)]>1?x.name:fn(x),here=x=>m[x.id]==='p'||m[x.id]==='l',has=(o,x)=>o[x.id]!=null&&o[x.id]!=='',A=list.filter(x=>m[x.id]==='a'),Lt=list.filter(x=>m[x.id]==='l'),desc=o=>(a,b)=>(+o[b.id]||0)-(+o[a.id]||0);
   const ru=isRuG(l.groupId),jn=a=>a.length>1?a.slice(0,-1).join(', ')+(ru?' и ':' және ')+a[a.length-1]:a[0];
