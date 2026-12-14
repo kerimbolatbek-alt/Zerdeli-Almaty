@@ -1260,11 +1260,19 @@ function vMyPay(){
   if(!meT())return vClaim();
   const pv=realRole==='director'&&asT;
   if(!pv&&!S.myPayLoaded)return skel();
-  const P=pv?{updated:today(),months:payFor(asT,payMonths())}:S.myPay;
+  const P=pv?{updated:today(),months:payFor(asT,payMonths()),tariff:tarPub(asT)}:S.myPay;
   if(!P||!P.months)return '<div class="bar"><h2>Менің айлығым</h2></div><p class="empty">Айлық әлі есептелмеген. Директор платформаны ашқан кезде мұнда шығады.</p>';
   const ms=Object.keys(P.months).sort().reverse();
-  return `<div class="bar"><h2>Менің айлығым</h2></div><p class="sumline">🔒 Бұл бетті тек сіз көресіз. Соңғы жаңарту: ${esc(dLabel(String(P.updated||'').slice(0,10)))}. Айлық директор бекіткен тариф бойынша есептеледі.</p>${ms.map(m=>payBlock(m,P.months[m])).join('')}`;
+  return `<div class="bar"><h2>Менің айлығым</h2></div><p class="sumline">🔒 Бұл бетті тек сіз көресіз. Соңғы жаңарту: ${esc(dLabel(String(P.updated||'').slice(0,10)))}. Айлық директор бекіткен тариф бойынша есептеледі.</p>${tarBlock(P.tariff)}${ms.map(m=>payBlock(m,P.months[m])).join('')}`;
 }
+/* мұғалімнің өз тарифі: тек көреді, өзгерте алмайды (тарифті директор ғана өзгертеді) */
+function tarPub(tid){const T=tariff(tid),own=S.priv['tariff-'+tid]||{};return {bands:(T.bands||[]).map(b=>({min:+b.min,max:b.max==null||b.max===''?null:+b.max,rate:+b.rate||0})),ind:+T.ind||0,mode:T.mode==='enrolled'?'enrolled':'present',...(+own.fixed>0?{fixed:+own.fixed,fixedFrom:own.fixedFrom||null}:{})}}
+function tarBlock(T){if(!T)return '';const bs=(T.bands||[]).slice().sort((a,b)=>a.min-b.min),fx=+T.fixed>0&&(!T.fixedFrom||today().slice(0,7)>=T.fixedFrom);
+  return `<section class="panel" style="margin-bottom:20px"><h3>Менің тарифім</h3><p class="sumline" style="margin:0 0 10px">🔒 Тарифті тек директор өзгерте алады.</p>
+  ${+T.fixed>0?`<div class="trow"><span>Тұрақты айлық${T.fixedFrom?` · ${esc(mLabel(T.fixedFrom))} айынан бастап`:''}</span><span>${money(T.fixed)}</span></div>`:''}
+  ${fx?'':`${bs.map(b=>`<div class="trow"><span>Топтық сабақ, ${b.min}${b.max==null?'+':'–'+b.max} оқушы · 1 сағатқа</span><span>${money(b.rate)}</span></div>`).join('')}
+  <div class="trow"><span>Жеке сабақ · 1 сабаққа</span><span>${money(T.ind)}</span></div>
+  <p class="sumline" style="margin:10px 0 0">Топтағы оқушы саны ${T.mode==='enrolled'?'топқа жазылған барлық оқушы':'сабаққа келгендер (келді + кешікті)'} бойынша есептеледі.</p>`}</section>`}
 /* director: publish each linked teacher's own salary to pay/<their id>, readable only by them */
 let syncT;
 function schedSync(){if(realRole!=='director'||!db||loaded<COLS.length||!S.privLoaded||!S.payLoaded)return;clearTimeout(syncT);syncT=setTimeout(syncPay,2500)}
@@ -1274,10 +1282,10 @@ function payMonths(){const cur=today().slice(0,7),pd=new Date();pd.setDate(1);pd
 async function syncPay(){
   const cur=today().slice(0,7),pd=new Date();pd.setDate(1);pd.setMonth(pd.getMonth()-1);const prev=ymd(pd).slice(0,7);
   for(const t of S.teachers.filter(x=>x.userId)){
-    const months=payFor(t.id,[prev,cur]);
+    const months=payFor(t.id,[prev,cur]),tar=tarPub(t.id);
     const old=S.pay[t.userId];
-    if(old&&JSON.stringify(old.months)===JSON.stringify(months))continue;
-    try{await db.doc('pay/'+t.userId).set({teacherId:t.id,updated:today(),months})}catch(e){}
+    if(old&&JSON.stringify(old.months)===JSON.stringify(months)&&JSON.stringify(old.tariff||null)===JSON.stringify(tar))continue;
+    try{await db.doc('pay/'+t.userId).set({teacherId:t.id,updated:today(),months,tariff:tar})}catch(e){}
   }
 }
 function stuSeries(sid,mode){
