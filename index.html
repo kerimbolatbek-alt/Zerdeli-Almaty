@@ -1661,16 +1661,15 @@ function jSummary(l,sub,sg){{const d0=UI.attD,dc=(UI.jd&&UI.jd.id===l.id+'_'+d0?
   const nt=doc.notes||{},R=list.filter(x=>m[x.id]||has(sc,x)||has(hk,x)||has(ts,x)||String(nt[x.id]||'').trim());
   if(R.length){const tn=String(doc.testName||'').replace(/\s*тақырыб\S*\s+бойынша.*$/i,'').replace(/^\s*(зач[её]т\s+)?по\s+теме\s*/i,'').replace(/^[«"]|[»"]$/g,'').trim();
     if(tn&&R.some(x=>has(ts,x)))L.push(ru?`Зачёт по теме: «${tn}»`:`Зачет тақырыбы: «${tn}»`);
-    L.push('',ru?'Результаты детей (д/з — домашнее задание, кл/р — классная работа):':'Балалардың нәтижелері (ү/ж — үй жұмысы, сын/ж — сынып жұмысы):');
+    L.push('',ru?'Результаты детей':'Балалардың нәтижелері','');
     R.forEach((x,i)=>{const p=[],mk=m[x.id];
       if(has(hk,x))p.push(`${ru?'д/з':'ү/ж'}: ${hk[x.id]==='no'?(ru?'не выполнено':'жоқ'):hk[x.id]+'/'+(doc.hwMax||10)}`);
       if(has(sc,x))p.push(`${ru?'кл/р':'сын/ж'}: ${sc[x.id]}/10`);
       if(has(ts,x))p.push(`${ru?'зачёт':'зачет'}: ${ts[x.id]}/${doc.testMax||10}`);
-      L.push('',`${i+1}. ${nm(x)}${mk==='a'?(ru?': не было на уроке':': сабаққа келмеді'):mk==='l'?(ru?' (опоздал(а)):':' (кешікті):'):':'}`);
-      if(p.length)L.push(p.join(' | '));
-      const c=String(nt[x.id]||'').trim();if(c)L.push(`💬 ${c}`)});
-    L.push('')}
-  if(doc.hw)L.push(ru?`Домашнее задание: ${String(doc.hw).replace(/\s*(задано|берілді)\.?$/i,'').replace(/\.$/,'')}.`:`Үйге ${String(doc.hw).replace(/\s*берілді\.?$/i,'')} берілді.`);
+      L.push(`*${i+1}. ${nm(x)}*${mk==='a'?(ru?' — не было на уроке':' — сабаққа келмеді'):mk==='l'?(ru?' (опоздал(а))':' (кешікті)'):''}`);
+      for(const q of p)L.push(`▫️ ${q}`);
+      const c=String(nt[x.id]||'').trim();if(c)L.push(`💬 ${c}`);L.push('━━━━━━━━━━━━')})}
+  if(doc.hw)L.push(ru?`✍️ Домашнее задание: ${String(doc.hw).replace(/\s*(задано|берілді)\.?$/i,'').replace(/\.$/,'')}.`:`✍️ Үйге ${String(doc.hw).replace(/\s*берілді\.?$/i,'').replace(/\.$/,'')} берілді.`);
   if(doc.extra)L.push(doc.extra);
   return {txt:L.join('\n'),un:list.length-list.filter(x=>m[x.id]).length}}
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset?.mks||jro())return;const id=t.dataset.mks,v=t.value;upsertAtt(o=>{if(!v)delete o.marks[id];else o.marks[id]=v;if(v!=='p'&&v!=='l'){delete o.scores[id];delete o.hwk[id]}})});
