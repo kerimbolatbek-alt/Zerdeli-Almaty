@@ -14,8 +14,8 @@
    PICTURE: жұмыс құралдың өзі — апталық кесте, қатысу журналы, айлық ведомосы
    COLOUR and TYPE: логодағы жасыл басым (#52A81C, бас жолақ #5AB41F), ашық қызғылт сары (#FFA53D) екпін, сұр мәтін; Rubik + Inter
    LAYOUT: көк бас жолақ + қойындылар, астында бір бағанды жұмыс беті, 1240px дейін */
-:root{color-scheme:light;--bg:light-dark(#f5f8f2,#0f140c);--card:light-dark(#fff,#182014);--ink:light-dark(#1c2616,#ecf2e6);--mut:light-dark(#6b6f68,#a3aa9d);--line:light-dark(#dfe6d8,#2c3a24);--blue:light-dark(#52a81c,#8fdc55);--blue2:light-dark(#ecf7e2,#1d2e13);--grn:light-dark(#ffa53d,#ffb766);--grn2:light-dark(#fff3e3,#3a2810);--red:light-dark(#d62839,#ff6b78);--red2:light-dark(#fde8ea,#3a1820);--ok:light-dark(#1f7a4d,#5fd39a);--ok2:light-dark(#e3f5eb,#14301f);--amb:light-dark(#d46b08,#ffb766);--amb2:light-dark(#fff1df,#3a2810)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:light}
+:root{color-scheme:light;--bg:#f5f8f2;--card:#fff;--ink:#1c2616;--mut:#6b6f68;--line:#dfe6d8;--blue:#52a81c;--blue2:#ecf7e2;--grn:#ffa53d;--grn2:#fff3e3;--red:#d62839;--red2:#fde8ea;--ok:#1f7a4d;--ok2:#e3f5eb;--amb:#d46b08;--amb2:#fff1df}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:only light!important}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Rubik,Inter,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
@@ -364,7 +364,7 @@ label{display:grid;gap:6px;font-size:14px;font-weight:500}
 
 <style>
 /* ===== Дизайн-жүйе v2: бірізді токендер мен компоненттер ===== */
-:root{--r-lg:20px;--r-md:14px;--r-sm:10px;--sh:0 1px 2px rgba(20,40,10,.05),0 10px 28px -16px rgba(30,70,10,.22);--ok:light-dark(#2f8a1a,#7fd65a);--ok2:light-dark(#e6f5dc,#173014);--red:light-dark(#d93a3a,#ff7a7a);--red2:light-dark(#fdeaea,#3a1818)}
+:root{--r-lg:20px;--r-md:14px;--r-sm:10px;--sh:0 1px 2px rgba(20,40,10,.05),0 10px 28px -16px rgba(30,70,10,.22);--ok:#2f8a1a;--ok2:#e6f5dc;--red:#d93a3a;--red2:#fdeaea}
 body{font-size:16px;-webkit-font-smoothing:antialiased}
 .bar h2{font-size:clamp(24px,3.2vw,32px);letter-spacing:-.01em}
 .panel,.kpi,.gc,.tw,.tcard{border-radius:var(--r-lg);box-shadow:var(--sh)}
