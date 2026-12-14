@@ -1640,16 +1640,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-ac
 document.addEventListener('click',e=>{const b=e.target.closest?.('.jnm');if(b&&jAnyDirty()&&!jLeave()){e.stopImmediatePropagation();e.preventDefault()}},true);
 const isRuG=gid=>/орыс|рус/i.test(gBy(gid)?.name||'');
 const SUBJ_RU={'математика':'Математика','ағылшын тілі':'Английский язык','қазақ тілі':'Казахский язык','орыс тілі':'Русский язык','жаратылыстану':'Естествознание','физика':'Физика'};
-function soloMsg(s,l,a,ru){const subj=ru?SUBJ_RU[nsub(l.subject)]||l.subject:l.subject,low=String(subj||'').charAt(0).toLowerCase()+String(subj||'').slice(1),mk=a.marks?.[s.id],here=mk==='p'||mk==='l',sc=a.scores?.[s.id],hk=a.hwk?.[s.id],ts=a.test?.[s.id],has=v=>v!=null&&v!=='',tp=String(a.topic||'').trim();
+function soloMsg(s,l,a,ru){const subj=ru?SUBJ_RU[nsub(l.subject)]||l.subject:l.subject,low=String(subj||'').charAt(0).toLowerCase()+String(subj||'').slice(1),mk=a.marks?.[s.id],here=mk==='p'||mk==='l',sc=a.scores?.[s.id],hk=a.hwk?.[s.id],ts=a.test?.[s.id],has=v=>v!=null&&v!=='',tp=String(a.topic||'').trim(),B=x=>`*${x}*`;
   const L=[ru?'Здравствуйте! 🫶':'Сәлеметсіз бе! 🫶'];
-  if(here){L.push(ru?`Сегодня ${s.name} на уроке «${subj}»${tp?` изучал(а) тему «${tp}»`:''}.`:`Бүгін ${s.name} ${low} сабағында${tp?` «${tp}» тақырыбын оқыды`:' болды'}.`);
-    if(mk==='l')L.push(ru?'Опоздал(а) на урок.':'Сабаққа кешігіп келді.');
-    if(has(sc))L.push(`${ru?'Классная работа':'Сынып жұмысы'}: ${sc}/10`);
-    if(has(hk))L.push(`${ru?'Домашнее задание с прошлого урока':'Өткен сабақтың үй жұмысы'}: ${hk==='no'?(ru?'не выполнено':'орындалмаған'):`${hk}/${a.hwMax||10}`}`)}
-  else L.push(ru?`Сегодня ${s.name} не смог(ла) прийти на урок «${subj}».`:`Бүгін ${s.name} ${low} сабағына келе алмады.`);
-  if(has(ts)){const tn=String(a.testName||'').replace(/\s*тақырыб\S*\s+бойынша.*$/i,'').replace(/^\s*(зач[её]т\s+)?по\s+теме\s*/i,'').replace(/^[«"]|[»"]$/g,'').trim();L.push(ru?`На прошлом уроке был зачёт${tn?` по теме «${tn}»`:''}, оценка: ${ts}/${a.testMax||10}`:`Өткен сабақта${tn?` «${tn}» тақырыбы бойынша`:''} зачет алынған, бағасы: ${ts}/${a.testMax||10}`)}
-  {const c=String(a.notes?.[s.id]||'').trim();if(c)L.push(`💬 ${c}`)}
-  if(a.hw&&here)L.push(`${ru?'Задание на дом':'Үйге'}: ${String(a.hw).trim().replace(/\s*(берілді|задано)\.?$/i,'').replace(/\.$/,'')}.`);
+  if(here)L.push(ru?`Сегодня ${B(s.name)} на уроке «${subj}»${tp?` изучал(а) тему «${tp}»`:''}${mk==='l'?' (опоздал(а))':''}.`:`Бүгін ${B(s.name)} ${low} сабағында${tp?` «${tp}» тақырыбын оқыды`:' болды'}${mk==='l'?' (кешігіп келді)':''}.`);
+  else L.push(ru?`Сегодня ${B(s.name)} не смог(ла) прийти на урок «${subj}».`:`Бүгін ${B(s.name)} ${low} сабағына келе алмады.`);
+  if(has(ts)){const tn=String(a.testName||'').replace(/\s*тақырыб\S*\s+бойынша.*$/i,'').replace(/^\s*(зач[её]т\s+)?по\s+теме\s*/i,'').replace(/^[«"]|[»"]$/g,'').trim();if(tn)L.push(ru?`Тема зачёта: «${tn}»`:`Зачет тақырыбы: «${tn}»`)}
+  const P=[];if(here&&has(hk))P.push(`▫️ ${ru?'д/з':'ү/ж'}: ${hk==='no'?(ru?'не выполнено':'жоқ'):`${hk}/${a.hwMax||10}`}`);if(here&&has(sc))P.push(`▫️ ${ru?'кл/р':'сын/ж'}: ${sc}/10`);if(has(ts))P.push(`▫️ ${ru?'зачёт':'зачет'}: ${ts}/${a.testMax||10}`);
+  const c=String(a.notes?.[s.id]||'').trim();if(c)P.push(`💬 ${c}`);
+  if(P.length)L.push('',ru?'📊 Результаты:':'📊 Нәтижесі:',...P);
+  if(a.hw&&here)L.push('━━━━━━━━━━━━',ru?`✍️ Домашнее задание: ${String(a.hw).trim().replace(/\s*(берілді|задано)\.?$/i,'').replace(/\.$/,'')}.`:`✍️ Үйге ${String(a.hw).trim().replace(/\s*(берілді|задано)\.?$/i,'').replace(/\.$/,'')} берілді.`);
   return L.join('\n')}
 function jSplit(l){const by=new Map();for(const x of inLesson(l)){const g=gBy(x.groupId)?x.groupId:'_';if(!by.has(g))by.set(g,[]);by.get(g).push(x)}return by.size>1?[...by.entries()].sort((a,b)=>a[0]==='_'?1:b[0]==='_'?-1:byName(gBy(a[0]),gBy(b[0]))):null}
 function jCopyBtns(l,doc,pri){const sp=jSplit(l);if(!sp)return `<button type="button" class="btn${pri?' pri':''} jcopy" data-act="jshare" data-v="copy">Көшіру</button>`;return `<div class="jgcp"><small>Бұл сабақта ${sp.length} топтың оқушылары бар. Әр топтың ата-аналар чатына тек сол топтың балаларының нәтижесін көшіріңіз:</small>${sp.map(([g,a])=>{const ok=doc?.sentG?.[g];return `<button type="button" class="btn${ok?'':' pri'} jcopy" data-act="jshare" data-v="copy" data-g="${esc(g)}">${ok?'✓':'📋'} ${esc(g==='_'?'Топсыз':gBy(g)?.name||g)} · ${a.length} оқушы</button>`}).join('')}</div>`}
@@ -1659,16 +1658,15 @@ function jSummary(l,sub,sg){{const d0=UI.attD,dc=(UI.jd&&UI.jd.id===l.id+'_'+d0?
   const ru=isRuG(sg&&sg!=='_'?sg:l.groupId),jn=a=>a.length>1?a.slice(0,-1).join(', ')+(ru?' и ':' және ')+a[a.length-1]:a[0];
   const L=[ru?'Здравствуйте, уважаемые родители 🫶':'Сәлеметсіздер ме ата-аналар 🫶'];if(doc.topic)L.push(ru?`Сегодня на уроке прошли тему «${doc.topic}».`:`Бүгін сабақта «${doc.topic}» тақырыбын өттік.`);
   const nt=doc.notes||{},R=list.filter(x=>m[x.id]||has(sc,x)||has(hk,x)||has(ts,x)||String(nt[x.id]||'').trim());
-  if(R.length){const tn=String(doc.testName||'').replace(/\s*тақырыб\S*\s+бойынша.*$/i,'').replace(/^\s*(зач[её]т\s+)?по\s+теме\s*/i,'').replace(/^[«"]|[»"]$/g,'').trim();
-    if(tn&&R.some(x=>has(ts,x)))L.push(ru?`Зачёт по теме: «${tn}»`:`Зачет тақырыбы: «${tn}»`);
-    L.push('',ru?'Результаты детей':'Балалардың нәтижелері','');
-    R.forEach((x,i)=>{const p=[],mk=m[x.id];
-      if(has(hk,x))p.push(`${ru?'д/з':'ү/ж'}: ${hk[x.id]==='no'?(ru?'не выполнено':'жоқ'):hk[x.id]+'/'+(doc.hwMax||10)}`);
-      if(has(sc,x))p.push(`${ru?'кл/р':'сын/ж'}: ${sc[x.id]}/10`);
-      if(has(ts,x))p.push(`${ru?'зачёт':'зачет'}: ${ts[x.id]}/${doc.testMax||10}`);
-      L.push(`*${i+1}. ${nm(x)}*${mk==='a'?(ru?' — не было на уроке':' — сабаққа келмеді'):mk==='l'?(ru?' (опоздал(а))':' (кешікті)'):''}`);
-      for(const q of p)L.push(`▫️ ${q}`);
-      const c=String(nt[x.id]||'').trim();if(c)L.push(`💬 ${c}`);L.push('━━━━━━━━━━━━')})}
+  {const tn=String(doc.testName||'').replace(/\s*тақырыб\S*\s+бойынша.*$/i,'').replace(/^\s*(зач[её]т\s+)?по\s+теме\s*/i,'').replace(/^[«"]|[»"]$/g,'').trim();if(tn&&R.some(x=>has(ts,x)))L.push(ru?`Тема зачёта: «${tn}»`:`Зачет тақырыбы: «${tn}»`)}
+  if(R.length){L.push('',ru?'📊 Результаты детей:':'📊 Балалардың нәтижелері:','');
+    R.forEach((x,i)=>{const mk=m[x.id];
+      L.push(`*${i+1}. ${nm(x)}*${mk==='a'?(ru?' — не был(а) на уроке':' — сабаққа келмеді'):mk==='l'?(ru?' (опоздал(а))':' (кешікті)'):''}`);
+      if(has(hk,x))L.push(`▫️ ${ru?'д/з':'ү/ж'}: ${hk[x.id]==='no'?(ru?'не выполнено':'жоқ'):hk[x.id]+'/'+(doc.hwMax||10)}`);
+      if(has(sc,x))L.push(`▫️ ${ru?'кл/р':'сын/ж'}: ${sc[x.id]}/10`);
+      if(has(ts,x))L.push(`▫️ ${ru?'зачёт':'зачет'}: ${ts[x.id]}/${doc.testMax||10}`);
+      const c=String(nt[x.id]||'').trim();if(c)L.push(`💬 ${c}`);
+      L.push('━━━━━━━━━━━━')})}
   if(doc.hw)L.push(ru?`✍️ Домашнее задание: ${String(doc.hw).replace(/\s*(задано|берілді)\.?$/i,'').replace(/\.$/,'')}.`:`✍️ Үйге ${String(doc.hw).replace(/\s*берілді\.?$/i,'').replace(/\.$/,'')} берілді.`);
   if(doc.extra)L.push(doc.extra);
   return {txt:L.join('\n'),un:list.length-list.filter(x=>m[x.id]).length}}
