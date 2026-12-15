@@ -1129,9 +1129,9 @@ function vToday(){
   let kp;
   if(isStaff()){const tt=teachersOn(t),dd=tt.map(x=>S.daily.find(d=>d.id===x.tid+'_'+t)),lesTot=tt.reduce((a,x)=>a+x.ls.length,0),came=tt.reduce((a,x,i)=>a+x.ls.filter(l=>{const v=fbObj(dd[i]?.arrive)[l.id];return v==='ontime'||v==='late'}).length,0),fbTot=tt.reduce((a,x)=>a+new Set(x.ls.map(l=>l.groupId)).size,0),fb=tt.reduce((a,x,i)=>a+[...new Set(x.ls.map(l=>l.groupId))].filter(g=>fbObj(dd[i]?.feedback)[g]==='yes').length,0),avg=monthAvg(m);
     const ta=todayAtt(t),ex=expectedToday(t),mt=(n,d)=>`<div class="meter"><i style="width:${d?Math.round(n/d*100):0}%"></i></div>`;
-    kp=`<a class="kpi kl" href="#control" data-act="ctl-today"><b>${came} / ${lesTot}</b><span>сабаққа мұғалім келді</span>${mt(came,lesTot)}<em>Толығырақ →</em></a>
+    kp=`<a class="kpi kl" href="#attendance" data-act="att-today"><b>${came} / ${lesTot}</b><span>сабаққа мұғалім келді</span>${mt(came,lesTot)}<em>Толығырақ →</em></a>
     <a class="kpi kl" href="#schedule" data-act="sch-today"><b>${done} / ${les.length}</b><span>сабақтың журналы толтырылды</span>${mt(done,les.length)}<em>Толығырақ →</em></a>
-    <a class="kpi kl" href="#control" data-act="ctl-today"><b>${fb} / ${fbTot}</b><span>топқа ата-ана кері байланысы берілді</span>${mt(fb,fbTot)}<em>Толығырақ →</em></a>`}
+    <a class="kpi kl" href="#attendance" data-act="att-today"><b>${fb} / ${fbTot}</b><span>топқа ата-ана кері байланысы берілді</span>${mt(fb,fbTot)}<em>Толығырақ →</em></a>`}
   else{const mm=teacherMonth(meT().id,m);
     kp=`<div class="kpi"><b>${done} / ${les.length}</b><span>бүгінгі сабағыңыздың журналы толтырылды</span><div class="meter"><i style="width:${les.length?Math.round(done/les.length*100):0}%"></i></div></div>
     <div class="kpi"><b>${mm.n}</b><span>${esc(MON[new Date().getMonth()])} айында өткізген сабақ · ${hrs(mm.h)}</span></div>`}
@@ -1824,6 +1824,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=jsel
   const S_=jSel(),ks=lessonsOn(new Date(UI.attD+'T12:00').getDay(),true).filter(l=>S_.has(l.id)&&l.teacherId).map(l=>l.teacherId+'|'+l.id);if(!ks.length){S_.clear();render();return}
   ctlBulk(ks,b.dataset.v);const lb={ontime:'Келді',late:'Кешікті',absent:'Келмеді'}[b.dataset.v];toast(`${ks.length} сабақ «${lb}» деп белгіленді${b.dataset.v==='late'?' · минутын әр сабақта жазыңыз':''}`);S_.clear();render()});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=slot-t]');if(!b)return;const S_=slotOpen(),k=b.dataset.k;S_.has(k)?S_.delete(k):S_.add(k);render()});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=att-today]');if(!b)return;UI.attD=today();UI.jv='teacher';UI.jun=false});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=j-slot]');if(!b||role!=='admin')return;const d=UI.attD,ks=lessonsOn(new Date(d+'T12:00').getDay(),true).filter(l=>l.start===b.dataset.s&&l.teacherId&&!fbObj((S.daily||[]).find(x=>x.id===l.teacherId+'_'+d)?.arrive)[l.id]).map(l=>l.teacherId+'|'+l.id);if(!ks.length)return;ctlBulk(ks,'ontime');toast(`${b.dataset.s} · ${ks.length} сабақ «Келді» деп белгіленді`);render()});
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act=tgsend]');if(!b||jro()||TG.busy)return;const l=lBy(UI.attL);if(!l)return;
   if(jDirty(l)){toast('Алдымен «Сақтау» батырмасын басыңыз');return}
