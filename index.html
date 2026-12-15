@@ -1256,6 +1256,7 @@ function attBody(l){
   <div class="jblk">${hd(3,'Кері байланыс мәтіні')}${(()=>{const mt=doc?.msg||jSummary(l).txt;return `<textarea class="jpvt" rows="${Math.min(24,mt.split('\n').length+1)}" ${jro()?'readonly':''} aria-label="Хабарлама мәтіні">${esc(mt)}</textarea>${doc?.msg?'<div class="jpvn"><span>✎ Мәтін қолмен өзгертілді, кестедегі өзгерістер оған қосылмайды.</span><button type="button" class="lnk" data-act="jmsg-reset">Кестеден қайта құрастыру</button></div>':''}`})()}<div class="jsb">${TG.bot&&!jro()?`<button type="button" class="btn pri jcopy" data-act="tgsend">📨 Telegram-ға жіберу</button>${jCopyBtns(l,doc,0)}`:jCopyBtns(l,doc,1)}${sent}</div>${TG.bot?tgInfo(l,doc,list):''}</div>
   </section>`:''}`;
 }
+const jFb=(l,d)=>{const doc=attOf(l.id,d);if(doc?.sent)return 1;const dr=(S.daily||[]).find(x=>x.id===(l.teacherId||'')+'_'+d);return fbObj(dr?.feedback)[l.groupId]==='yes'?1:0};
 function vAtt(){
   if(role==='teacher'&&!meT())return vClaim();
   const dw=new Date(UI.attD+'T12:00').getDay(),future=UI.attD>today();
@@ -1278,8 +1279,8 @@ function vAtt(){
   UI.jt=UI.jt||new Set();const by=new Map();for(const l of dayL){const k=l.teacherId||'';if(!by.has(k))by.set(k,[]);by.get(k).push(l)}
   if(UI.attL){const L=lBy(UI.attL);if(L)UI.jt.add(L.teacherId||'')}
   const keys=[...by.keys()].sort((a,b)=>!a?1:!b?-1:byName(tBy(a)||{name:''},tBy(b)||{name:''}));
-  return head+ctl+keys.map(k=>{const ls=by.get(k),op=UI.jt.has(k),t=tBy(k),done=ls.filter(l=>{return jFull(l,attOf(l.id,UI.attD))}).length;
-    return `<section class="gsec sp ${op?'open':''}"><button type="button" class="gsh" data-act="jtt" data-id="${esc(k)}" aria-expanded="${op}">${t?avHtml(t,'av sm'):''}<span class="gsn">${esc(t?.name||'Мұғалім белгіленбеген')}<span class="tri" aria-hidden="true"></span></span><span class="gsm">${ls.length} сабақ · ${done===ls.length?'<span class="chip ok">✓ '+done+'/'+ls.length+' толтырылды</span>':'<span class="chip bad">'+done+'/'+ls.length+' толтырылды</span>'}</span></button>${op?`<div class="gsb"><div class="jls">${ls.map(card).join('')}</div></div>`:''}</section>`}).join('');
+  return head+ctl+keys.map(k=>{const ls=by.get(k),op=UI.jt.has(k),t=tBy(k),done=ls.filter(l=>{return jFull(l,attOf(l.id,UI.attD))}).length;fd=ls.filter(l=>jFb(l,UI.attD)).length;
+    return `<section class="gsec sp ${op?'open':''}"><button type="button" class="gsh" data-act="jtt" data-id="${esc(k)}" aria-expanded="${op}">${t?avHtml(t,'av sm'):''}<span class="gsn">${esc(t?.name||'Мұғалім белгіленбеген')}<span class="tri" aria-hidden="true"></span></span><span class="gsm">${ls.length} сабақ · ${done===ls.length?'<span class="chip ok">✓ '+done+'/'+ls.length+' толтырылды</span>':'<span class="chip bad">'+done+'/'+ls.length+' толтырылды</span>'}${UI.attD>today()?'':` <span class="chip ${fd===ls.length?'ok':fd?'mid':'bad'}">${fd===ls.length?'✓ ':''}${fd}/${ls.length} кері байланыс</span>`}</span></button>${op?`<div class="gsb"><div class="jls">${ls.map(card).join('')}</div></div>`:''}</section>`}).join('');
 }
 function tSalBlock(t){
   const m=UI.salM,r=salary(m).rows.find(x=>x.tid===t.id)||{items:[],hours:0,sum:0,adj:[],held:[]},p=r,T=tariff(t.id),own=!!S.priv['tariff-'+t.id];
