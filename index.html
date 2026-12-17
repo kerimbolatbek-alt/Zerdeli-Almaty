@@ -1562,7 +1562,8 @@ var heroTop='';
 function render(){
   NAV.find(x=>x[0]==='teachers')[1]=isStaff()?'Қызметкерлер':'Мұғалімдер';
   const allowed=ROLEV[role];let v=location.hash.slice(1);if(!allowed.includes(v))v='today';
-  if(v==='attendance'&&render._pv!=='attendance')UI.jv='time';render._pv=v;
+  if(v==='attendance'&&render._pv!=='attendance'){UI.jv=UI.jvNext||'time';UI.jvNext=null}render._pv=v;
+  try{jdRestore();jdKeep()}catch(_){}
   document.body.dataset.role=role;
   const rb=$('#role'),sw=$('#roleSw'),canSw=realRole==='director';rb.hidden=!db||canSw;rb.textContent=ROLEN[role]+(meT()?': '+meT().name:'');
   $('#rswW').hidden=!canSw;if(canSw){const cur=role==='teacher'?'t:'+asT:role,ts=S.teachers.slice().sort(byName);const html=`<option value="director">Директор</option><option value="admin">Әкімші</option>${ts.length?`<optgroup label="Мұғалім">${ts.map(t=>`<option value="t:${esc(t.id)}">Мұғалім: ${esc(t.name)}</option>`).join('')}</optgroup>`:''}`;if(sw.dataset.h!==html){sw.innerHTML=html;sw.dataset.h=html}sw.value=cur}
@@ -1831,7 +1832,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=jsel
   ctlBulk(ks,b.dataset.v);const lb={ontime:'Келді',late:'Кешікті',absent:'Келмеді'}[b.dataset.v];toast(`${ks.length} сабақ «${lb}» деп белгіленді${b.dataset.v==='late'?' · минутын әр сабақта жазыңыз':''}`);S_.clear();render()});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=slot-t]');if(!b)return;const S_=slotOpen(),k=b.dataset.k;S_.has(k)?S_.delete(k):S_.add(k);render()});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=owe-done],[data-act=owe-undo]');if(!b||role!=='admin')return;const r=(S.daily||[]).find(x=>x.id===b.dataset.d);if(!r)return;const mk={...fbObj(r.mk)};if(b.dataset.act==='owe-done')mk[b.dataset.lid]=today();else delete mk[b.dataset.lid];save('daily',r.id,{...arStrip(r),mk});toast(b.dataset.act==='owe-done'?'Өтелді деп белгіленді':'Белгі алынды')});
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=att-today]');if(!b)return;UI.attD=today();UI.jv='teacher';UI.jun=false});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=att-today]');if(!b)return;UI.attD=today();UI.jvNext='teacher';UI.jun=false});
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=j-slot]');if(!b||role!=='admin')return;const d=UI.attD,ks=lessonsOn(new Date(d+'T12:00').getDay(),true).filter(l=>l.start===b.dataset.s&&l.teacherId&&!fbObj((S.daily||[]).find(x=>x.id===l.teacherId+'_'+d)?.arrive)[l.id]).map(l=>l.teacherId+'|'+l.id);if(!ks.length)return;ctlBulk(ks,'ontime');toast(`${b.dataset.s} · ${ks.length} сабақ «Келді» деп белгіленді`);render()});
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act=tgsend]');if(!b||jro()||TG.busy)return;const l=lBy(UI.attL);if(!l)return;
   if(jDirty(l)){toast('Алдымен «Сақтау» батырмасын басыңыз');return}
@@ -1895,6 +1896,9 @@ const jDirty=l=>{const id=l.id+'_'+UI.attD;if(!UI.jd||UI.jd.id!==id)return false
 const jAnyDirty=()=>{if(!UI.jd)return false;const[lid,d]=[UI.jd.o.lessonId,UI.jd.o.date],l=lBy(lid);return !!l&&stab(UI.jd.o)!==stab(jMk(l,d,attOf(lid,d)))};
 const jLeave=()=>{if(!jAnyDirty())return true;if(!confirm('Журналда сақталмаған өзгерістер бар. Сақтамай шығасыз ба?'))return false;UI.jd=null;return true};
 window.addEventListener('beforeunload',e=>{if(jAnyDirty()){e.preventDefault();e.returnValue=''}});
+const JDK=()=>'zj_draft_'+(typeof myUid!=='undefined'&&myUid||'x');
+function jdKeep(){const k=JDK();if(UI.jd&&jAnyDirty()){const v=JSON.stringify({id:UI.jd.id,o:UI.jd.o,t:Date.now()});if(jdKeep._v!==v){jdKeep._v=v;localStorage.setItem(k,v)}}else if(jdKeep._v!==''){jdKeep._v='';localStorage.removeItem(k)}}
+function jdRestore(){if(UI.jd||!UI.attL)return;const id=UI.attL+'_'+UI.attD;if(jdRestore._done===id)return;let dr=null;try{dr=JSON.parse(localStorage.getItem(JDK())||'null')}catch(_){}if(!dr||dr.id!==id||Date.now()-dr.t>3*864e5)return;jdRestore._done=id;const l=lBy(UI.attL);if(!l||stab(dr.o)===stab(jMk(l,UI.attD,attOf(l.id,UI.attD))))return;UI.jd={id,o:dr.o};setTimeout(()=>toast('Сақталмаған жазбаңыз қайтарылды. «Сақтау» батырмасын басыңыз'),300)}
 function upsertAtt(fn,keep){
   const l=lBy(UI.attL);if(!l)return;
   const id=l.id+'_'+UI.attD,cur=S.attendance.find(a=>a.id===id);
