@@ -1559,7 +1559,8 @@ function pinHdr(){const hd=$('header.top'),nv=$('#nav');if(!hd)return;const nh=n
 addEventListener('scroll',()=>{const hd=$('header.top'),nv=$('#nav');if(hd&&nv&&nv.innerHTML.trim())hd.classList.toggle('pinned',window.scrollY>hd.offsetHeight-nv.offsetHeight-16)},{passive:true});
 addEventListener('resize',()=>pinHdr());
 var heroTop='';
-function render(){
+function render(){try{return render0()}finally{try{jRefocus()}catch(_){}}}
+function render0(){
   NAV.find(x=>x[0]==='teachers')[1]=isStaff()?'Қызметкерлер':'Мұғалімдер';
   const allowed=ROLEV[role];let v=location.hash.slice(1);if(!allowed.includes(v))v='today';
   if(v==='attendance'&&render._pv!=='attendance'){UI.jv=UI.jvNext||'time';UI.jvNext=null}render._pv=v;
@@ -1904,8 +1905,13 @@ function upsertAtt(fn,keep){
   const id=l.id+'_'+UI.attD,cur=S.attendance.find(a=>a.id===id);
   if(keep){const o=jMk(l,UI.attD,cur);fn(o);if(UI.jd&&UI.jd.id===id)fn(UI.jd.o);upsertLocal('attendance',id,o);return}
   if(!UI.jd||UI.jd.id!==id)UI.jd={id,o:jMk(l,UI.attD,cur)};
-  fn(UI.jd.o);render();
+  fn(UI.jd.o);if(UI._jsoft){UI._jsoft=false;jSoft();return}render();
 }
+/* журнал ұяшықтары: бір түрткенде ашылсын — мәтін өрістері өзгергенде бүкіл бетті қайта салмаймыз */
+function jSoft(){const l=lBy(UI.attL);if(!l)return;const d=jDirty(l),w=document.querySelector('.jsave');if(w){w.classList.toggle('dirty',d);const sp=w.querySelector('span'),b=w.querySelector('[data-act=jsave]');if(sp)sp.textContent=d?'● Сақталмаған өзгерістер бар':'✓ Барлығы сақталған';if(b)b.disabled=!d}try{jdKeep()}catch(_){}}
+document.addEventListener('change',e=>{const t=e.target;if(!t.closest?.('.jsh'))return;if((t.tagName==='INPUT'&&t.type!=='checkbox')||t.tagName==='TEXTAREA'||(t.tagName==='SELECT'&&t.dataset.scs))UI._jsoft=true},true);
+document.addEventListener('pointerdown',e=>{const el=e.target.closest?.('input,select,textarea');if(!el){UI._pd=null;return}const a=[...el.attributes].find(x=>x.name.startsWith('data-'));UI._pd=a?{q:`${el.tagName.toLowerCase()}[${a.name}="${CSS.escape(a.value)}"]`,t:Date.now()}:null},true);
+function jRefocus(){const p=UI._pd;if(!p||Date.now()-p.t>900)return;const el=document.querySelector(p.q);if(el&&document.activeElement!==el&&!el.disabled){try{el.focus({preventScroll:true})}catch(_){}}}
 function jSave(){const l=lBy(UI.attL);if(!l||!UI.jd||UI.jd.id!==l.id+'_'+UI.attD)return;const o=UI.jd.o;UI.jd=null;upsertLocal('attendance',l.id+'_'+UI.attD,o);toast('Сақталды')}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=jsave]');if(!b||jro())return;jSave()});
 document.addEventListener('change',e=>{const t=e.target;if(!t.classList?.contains('csel'))return;const k=t.dataset.csel,C=UI.csel??=new Set();t.checked?C.add(k):C.delete(k);render()});
