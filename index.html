@@ -49,6 +49,7 @@ article.tcd.gx .tri{background:#ffe3bd}article.tcd.gx .tri::before{border-left-c
 .jarr select.arrs[data-v=""]{color:#8a9284;font-weight:500}
 .jarr .arrv{display:inline-flex;align-items:center;justify-content:center;min-width:130px;height:36px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:600;background:#f1f3ef;color:#7d867a;border:1.5px solid #e1e6dc}.jarr .arrv[data-v=ontime]{background:#3f9a1c;border-color:#3f9a1c;color:#fff}.jarr .arrv[data-v=late]{background:#ef8a1f;border-color:#ef8a1f;color:#fff}.jarr .arrv[data-v=absent]{background:#d93b3b;border-color:#d93b3b;color:#fff}.jarr .arrv[data-v=sub]{background:#8a918a;border-color:#8a918a;color:#fff}
 .tra{display:flex!important;flex-wrap:wrap!important;gap:8px!important}.tra .btn{flex:0 1 auto!important;width:auto!important;min-width:0!important;max-width:100%}
+.mseg{margin:0 0 16px}.mseg button{padding:8px 18px}#payAll{margin-top:0!important}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -874,13 +875,13 @@ function vFin(){
   const yr=ms.filter(has).map(m=>{const x=S.priv['fin-'+m];return {m,inc:+x.inc||0,exp:+x.exp||0,...finCalc(x.inc,x.exp)}});
   const T=k=>yr.reduce((a,r)=>a+(r[k]||0),0);
   const sum=yr.length?`<section class="panel fin-y"><h3>Оқу жылы бойынша</h3><div class="fin-yt"><div class="fin-yh"><span>Ай</span><span>Таза пайда</span><span>%</span><span>Астанаға</span></div>${yr.map(r=>`<button type="button" class="fin-yr ${r.m===cur?'on':''}" data-act="fin-m" data-v="${r.m}"><span>${esc(MON[+r.m.slice(5)-1])}</span><span>${nf(r.P)}</span><span>${pc(r.P,r.inc)}</span><b>${nf(r.A)}</b></button>`).join('')}<div class="fin-yr tot"><span>Барлығы</span><span>${nf(T('P'))}</span><span>${pc(T('P'),T('inc'))}</span><b>${nf(T('A'))}</b></div></div><p class="fin-note">Сомалар теңгемен · % — таза пайданың жалпы кірістегі үлесі</p></section>`:'';
-  return `<div class="bar"><h2>Айлық есеп</h2></div><p class="sumline">🔒 Тек директор көреді</p>
+  return `${UI.inMoney?'':'<div class="bar"><h2>Айлық есеп</h2></div><p class="sumline">🔒 Тек директор көреді</p>'}
   <section class="panel fin">${tabs}<h3 class="fin-t">${esc(finLbl(cur))}</h3><div class="fin-ins">${inp('inc','Жалпы кіріс')}${inp('exp','Шығын')}</div>${body}</section>${sum}`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=fin-m]');if(!b)return;UI.finM=b.dataset.v;render();window.scrollTo({top:0})});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset?.fin||role!=='director')return;const k=t.dataset.fin,raw=t.value.replace(/[^\d]/g,''),m=UI.finM,F={...(S.priv['fin-'+m]||{})};if(raw==='')delete F[k];else F[k]=+raw;t.blur();privSave('fin-'+m,F)});
 const COLS=['exams','groups','lessons','students','attendance','teachers','daily','claims','tprof','subjects','curators','rooms'];
-const ROLEV={director:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','fin','archive'],admin:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','archive','me'],teacher:['exams','student','today','schedule','attendance','groups','students','indiv','mypay','me'],curator:['exams','student','today','control','groups','students','me']};
+const ROLEV={director:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','money','archive'],admin:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','archive','me'],teacher:['exams','student','today','schedule','attendance','groups','students','indiv','mypay','me'],curator:['exams','student','today','control','groups','students','me']};
 const ROLEN={director:'Директор',admin:'Әкімші',teacher:'Мұғалім',curator:'Куратор'};
 let realRole='director',asT='';
 let booting=true,db=null,usr=null,ro=false,role='director',myUid=null,loaded=0,timer;
@@ -925,7 +926,7 @@ const lTitle=l=>`${gBy(l.groupId)?.name||'—'} · ${l.subject||''}`;
 const pctChip=p=>p==null?'—':`<span class="chip ${p>=85?'ok':p>=65?'mid':'bad'}">${p}%</span>`;
 const IC={archive:'<path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/>',fin:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',bcast:'<path d="M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',exams:'<path d="M4 20h16"/><rect x="5" y="11" width="3" height="7" rx="1"/><rect x="10.5" y="7" width="3" height="11" rx="1"/><rect x="16" y="4" width="3" height="14" rx="1"/>',today:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',schedule:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',attendance:'<path d="M5 4h11l3 3v13H5z"/><path d="M9 13l2 2 4-4"/>',control:'<path d="M9 4h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 14l2 2 4-4"/>',teachers:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.4 0 4 1.6 4.5 4"/>',students:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5"/>',groups:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',salary:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16" cy="14.5" r="1.3"/>',rooms:'<path d="M4 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><path d="M2 21h20"/><path d="M16 8h3a1 1 0 0 1 1 1v12"/><circle cx="12.5" cy="12.5" r=".9" fill="currentColor"/>',more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',indiv:'<circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c.9-3.8 3.7-6 7-6s6.1 2.2 7 6"/>',me:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h4M14.5 13.5h3"/>'};
 const icon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]||IC.more}</svg>`;
-const NAV=[['today','Бүгін','today'],['schedule','Кесте','schedule'],['attendance','Журнал','attendance'],['control','Бақылау','control'],['groups','Топтар','groups'],['indiv','Жеке сабақтар','indiv'],['teachers','Мұғалімдер','teachers'],['students','Оқушылар','students'],['rooms','Кабинеттер','rooms'],['exams','Тесттер','exams'],['bcast','Хабарландыру','bcast'],['fin','Айлық есеп','fin'],['archive','Архив','archive'],['salary','Айлық','salary'],['mypay','Айлығым','salary'],['me','Мен туралы','me'],['users','Пайдаланушылар','me']];
+const NAV=[['today','Бүгін','today'],['schedule','Кесте','schedule'],['attendance','Журнал','attendance'],['control','Бақылау','control'],['groups','Топтар','groups'],['indiv','Жеке сабақтар','indiv'],['teachers','Мұғалімдер','teachers'],['students','Оқушылар','students'],['rooms','Кабинеттер','rooms'],['exams','Тесттер','exams'],['bcast','Хабарландыру','bcast'],['money','Қаржы','fin'],['archive','Архив','archive'],['salary','Айлық','salary'],['mypay','Айлығым','salary'],['me','Мен туралы','me'],['users','Пайдаланушылар','me']];
 const NAVSUB=k=>{const dow=new Date().getDay(),t=today();try{switch(k){
   case 'control':{if(role==='curator'){const P=fbPairs(t);return `бүгін ${P.filter(p=>p.f==='yes').length}/${P.length} кері байланыс`}const tt=teachersOn(t);return `бүгін ${tt.length} мұғалім`}
   case 'schedule':{const n=lessonsOn(dow).length;return n?`бүгін ${n} сабақ`:'бүгін сабақ жоқ'}
@@ -938,7 +939,8 @@ const NAVSUB=k=>{const dow=new Date().getDay(),t=today();try{switch(k){
   case 'exams':{const n=S.exams.length;return n?`${n} тест · траектория`:'әзірге жоқ'}
   case 'mypay':return 'осы айдағы есеп';
   case 'archive':{const n=arcCount();return n?`${n} жазба сақтаулы`:'архив бос'}
-  case 'fin':{const x=S.priv?.['fin-'+today().slice(0,7)];return x?.inc!=null?`осы ай · пайда ${money(finCalc(x.inc,x.exp).P)}`:'кіріс · шығын · пайда 🔒'}
+  case 'money':return 'айлық есеп · айлықтар 🔒';
+   case 'fin':{const x=S.priv?.['fin-'+today().slice(0,7)];return x?.inc!=null?`осы ай · пайда ${money(finCalc(x.inc,x.exp).P)}`:'кіріс · шығын · пайда 🔒'}
   case 'bcast':return 'ата-аналарға Telegram хабарлама';
   case 'users':{if(!S.usersLoaded)return 'рөлдерді басқару';const n=S.users.filter(u=>u.requested_role==='admin'&&u.role!=='admin').length;return n?`${n} сұрау күтуде`:`${S.users.length} адам · рөлдер`}
   case 'me':return 'профиль, сурет, байланыс';
@@ -1361,8 +1363,15 @@ function vTeachers(){
   ${sal?tsec(t.id,'pay','Айлығы 🔒','қарау үшін басыңыз',tSalBlock(t)):''}
   <div class="tra"><button class="btn sm" data-act="edit-teacher" data-id="${esc(t.id)}">✎ Өзгерту</button>${t.userId?`<button class="lnk" data-act="unlink" data-id="${esc(t.id)}" style="margin-left:auto;font-size:13.5px;color:var(--mut)">Аккаунтты ажырату</button>`:''}</div></div>`:''}</article>`}).join('')}</div>`:'<p class="empty">Әзірге мұғалім жоқ.</p>'}
   <p id="tqe" class="empty" ${UI.tq&&S.teachers.length&&!S.teachers.some(t=>String(t.name||'').toLowerCase().includes(UI.tq.trim().toLowerCase()))?'':'hidden'}>Бұл атпен мұғалім табылмады</p>
-  <p class="sumline" style="margin-top:16px">Мұғалім платформаны бірінші рет ашқанда атын таңдайды, сіз оны осы жерде растайсыз. Содан кейін ол тек өз сабақтарын көреді.</p>${curBlock()}${sal&&S.teachers.length?payAll():''}`;
+  <p class="sumline" style="margin-top:16px">Мұғалім платформаны бірінші рет ашқанда атын таңдайды, сіз оны осы жерде растайсыз. Содан кейін ол тек өз сабақтарын көреді.</p>${curBlock()}`;
 }
+function vMoney(){
+  if(role!=='director')return '<div class="bar"><h2>Қаржы</h2></div>';
+  const tb=UI.mt==='pay'?'pay':'fin';
+  const seg=`<div class="seg mseg" role="tablist" aria-label="Қаржы бөлімдері">${[['fin','Айлық есеп'],['pay','Айлықтар']].map(([v,t])=>`<button type="button" role="tab" data-act="mt" data-v="${v}" class="${tb===v?'on':''}" aria-selected="${tb===v}">${t}</button>`).join('')}</div>`;
+  let inner;if(tb==='fin'){UI.inMoney=true;try{inner=vFin()}finally{UI.inMoney=false}}else{if(!S.privLoaded)inner=skel();else{UI.spOpen=true;inner=S.teachers.length?payAll():'<p class="empty">Мұғалім жоқ</p>'}}
+  return `<div class="bar"><h2>Қаржы</h2></div><p class="sumline">🔒 Тек директор көреді</p>${seg}${inner}`}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=mt]');if(!b)return;UI.mt=b.dataset.v;render()});
 function payAll(){const cur=today().slice(0,7);let f=UI.spF||cur,t=UI.spT||cur;if(f>t)[f,t]=[t,f];
   const ms=[];{let[y,m]=f.split('-').map(Number);while(ms.length<36){const k=y+'-'+String(m).padStart(2,'0');ms.push(k);if(k>=t)break;m++;if(m>12){m=1;y++}}}
   const by={};for(const m of ms)for(const r of salary(m).rows)by[r.tid]=(by[r.tid]||0)+r.sum;
@@ -1562,7 +1571,7 @@ function drawCharts(){const B=UI.stuB;if(!B)return;for(const s of document.query
   s.innerHTML=o}}
 if(window.ResizeObserver){const chartRO=new ResizeObserver(()=>drawCharts());chartRO.observe(document.body)}
 const bandRow=b=>`<div class="tar"><label>Оқушы, бастап<input type="number" min="1" class="bmin" value="${esc(b.min??'')}"></label><label>дейін<input type="number" min="1" class="bmax" placeholder="∞" value="${esc(b.max??'')}"></label><label>₸ / сағат<input type="number" min="0" step="500" class="brate" value="${esc(b.rate??'')}"></label><button class="btn sm dng" data-act="del-band" aria-label="Жолды өшіру">×</button></div>`;
-const VIEWS={archive:vArc,fin:vFin,bcast:vBcast,exams:vExams,indiv:vIndiv,me:vMe,rooms:vRooms,todayatt:vTodayAtt,student:vStudent,mypay:vMyPay,today:vToday,control:vControl,schedule:vSchedule,attendance:vAtt,teachers:vTeachers,students:vStudents,groups:vGroups,salary:vSalary,users:vUsers};
+const VIEWS={money:vMoney,archive:vArc,fin:vFin,bcast:vBcast,exams:vExams,indiv:vIndiv,me:vMe,rooms:vRooms,todayatt:vTodayAtt,student:vStudent,mypay:vMyPay,today:vToday,control:vControl,schedule:vSchedule,attendance:vAtt,teachers:vTeachers,students:vStudents,groups:vGroups,salary:vSalary,users:vUsers};
 function pinHdr(){const hd=$('header.top'),nv=$('#nav');if(!hd)return;const nh=nv&&nv.innerHTML.trim()?nv.offsetHeight+parseFloat(getComputedStyle(nv).marginTop||0):0;
   hd.style.setProperty('--stk',nh?(-(hd.offsetHeight-nh-10))+'px':(-hd.offsetHeight)+'px');document.documentElement.style.setProperty('--hvis',(nh?nh+10:0)+'px');hd.classList.toggle('pinned',!!nh&&window.scrollY>hd.offsetHeight-nh-2)}
 addEventListener('scroll',()=>{const hd=$('header.top'),nv=$('#nav');if(hd&&nv&&nv.innerHTML.trim())hd.classList.toggle('pinned',window.scrollY>hd.offsetHeight-nv.offsetHeight-16)},{passive:true});
