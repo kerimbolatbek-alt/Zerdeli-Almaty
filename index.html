@@ -2215,6 +2215,19 @@ document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act^=x
   else if(a==='xedit'&&isStaff()){const e=S.exams.find(x=>x.id===b.dataset.id);if(e)xForm(e,false)}
   else if(a==='xsub'){const k=b.dataset.k,o=new Set(UI.xon);o.has(k)?o.delete(k):o.add(k);UI.xon=[...o];render()}
   else if(a==='xstu'){UI.xstu=b.dataset.k;render()}});
+
+/* тест блогын PNG етіп жүктеу */
+let _h2i=null;const h2i=()=>_h2i||(_h2i=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';sc.onload=()=>ok(window.htmlToImage);sc.onerror=()=>{_h2i=null;no(new Error('load'))};document.head.appendChild(sc)}));
+document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act=xpng]');if(!b)return;const sec=b.closest('section');if(!sec)return;
+  const ex=S.exams.find(x=>x.id===UI.exid),ttl=String(sec.querySelector('h3')?.textContent||'блок').trim(),fn=(String(ex?.title||'Тест')+' - '+ttl).replace(/[\\/:*?"<>|#&']/g,' ').replace(/\s+/g,' ').trim()+'.png';
+  b.disabled=true;const old=b.textContent;b.textContent='…';
+  try{const H=await h2i();const opt={pixelRatio:2,backgroundColor:'#ffffff',cacheBust:true,filter:n=>!(n.classList&&n.classList.contains('xpng'))};
+    sec.classList.add('xshot');const cap=document.createElement('div');cap.className='xcap';cap.textContent=(ex?.title||'')+(ex?.date?' · '+dLabel(ex.date)+' '+ex.date.slice(0,4):'')+' · Zerdeli Education';sec.prepend(cap);
+    let blob;try{blob=await H.toBlob(sec,opt)}catch(_){blob=await H.toBlob(sec,{...opt,skipFonts:true})}finally{cap.remove();sec.classList.remove('xshot')}
+    if(!blob)throw new Error('blob');const file=new File([blob],fn,{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({files:[file],title:fn})}catch(_){}}
+    else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+  }catch(err){toast('Суретті жасау мүмкін болмады')}finally{b.disabled=false;b.textContent=old}});
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id!=='xStuQ')return;const box=document.getElementById('xStuL');if(!box)return;const q=xnorm(t.value).split(/\s+/).filter(Boolean);if(!q.length){box.innerHTML='';return}const hit=(UI._xks||[]).filter(([k,n])=>{const h=xnorm(n);return q.every(w=>h.includes(w))}).slice(0,8);box.innerHTML=hit.length?hit.map(([k,n])=>`<button type="button" role="option" data-act="xstu" data-k="${esc(k)}">${esc(n)}</button>`).join(''):'<p class="m">Табылмады</p>'});
 
 /* --- диаграммалар --- */
@@ -2284,10 +2297,10 @@ function vExam(e){
   return `<div class="bar"><div><button type="button" class="lnk" data-act="xback" style="color:var(--mut)">← Тесттер</button><h2 style="margin-top:6px">${esc(e.title)}</h2><p class="sumline" style="margin:4px 0 0">${e.date?esc(dLabel(e.date))+' '+e.date.slice(0,4):'күні белгіленбеген'}${e.cls?' · '+e.cls+'-сынып':''} · ${n} оқушы · ең жоғары балл ${m}</p></div>${isStaff()&&!ro?`<div class="f"><button type="button" class="btn" data-act="xedit" data-id="${esc(e.id)}">✎ Өңдеу</button></div>`:''}</div>
   ${isStaff()&&nf?`<p class="note">${nf} оқушы сайттағы тізіммен сәйкестендірілмеген — «✎ Өңдеу» арқылы таңдаңыз, сонда олардың траекториясы оқушы бетінде шығады.</p>`:''}
   <div class="kpis kp4"><div class="kpi"><b>${xB(avB)}<small class="xkm">/${m}</small></b><span>орташа балл</span></div><div class="kpi"><b>${best.t}</b><span>ең жоғары · ${esc(xRowName(best))}</span></div><div class="kpi"><b>${low.t}</b><span>ең төмен · ${esc(xRowName(low))}</span></div><div class="kpi"><b>${n}</b><span>оқушы қатысты</span></div></div>
-  <div class="xg2"><section class="panel xp"><h3>Пәндер бойынша орташа балл</h3>${xBars(sAvg)}</section>
-  <section class="panel xp"><h3>Балл деңгейлері</h3><p class="m" style="margin:-6px 0 6px">Жалпы балл аралықтары бойынша оқушылар саны</p>${xHist(R.map(r=>r.t),m)}</section></div>
-  ${gItems.length>1?`<section class="panel xp"><h3>Топтар бойынша орташа балл</h3>${xBars(gItems)}</section>`:''}
-  <section class="panel xp"><h3>Рейтинг</h3><div class="scroll"><table class="xtb"><thead><tr><th class="n">#</th><th>Оқушы</th><th class="n">Жалпы<small>/${m}</small></th>${prev.length?'<th class="n">Өзгеріс<small>балл</small></th>':''}${e.subj.map((x,i)=>`<th class="n"><i class="xd" style="background:${XC[i%8]}"></i>${esc(x.n)}<small>/${x.max}</small></th>`).join('')}</tr></thead><tbody>${vis.map(r=>{const rk=R.findIndex(x=>x.t===r.t)+1,pt=prevT(r),d=pt==null?null:r.t-pt,s=sBy(r.sid);
+  <div class="xg2"><section class="panel xp"><button type="button" class="xpng" data-act="xpng" aria-label="Осы блокты PNG сурет етіп жүктеу">⬇ PNG</button><h3>Пәндер бойынша орташа балл</h3>${xBars(sAvg)}</section>
+  <section class="panel xp"><button type="button" class="xpng" data-act="xpng" aria-label="Осы блокты PNG сурет етіп жүктеу">⬇ PNG</button><h3>Балл деңгейлері</h3><p class="m" style="margin:-6px 0 6px">Жалпы балл аралықтары бойынша оқушылар саны</p>${xHist(R.map(r=>r.t),m)}</section></div>
+  ${gItems.length>1?`<section class="panel xp"><button type="button" class="xpng" data-act="xpng" aria-label="Осы блокты PNG сурет етіп жүктеу">⬇ PNG</button><h3>Топтар бойынша орташа балл</h3>${xBars(gItems)}</section>`:''}
+  <section class="panel xp"><button type="button" class="xpng" data-act="xpng" aria-label="Осы блокты PNG сурет етіп жүктеу">⬇ PNG</button><h3>Рейтинг</h3><div class="scroll"><table class="xtb"><thead><tr><th class="n">#</th><th>Оқушы</th><th class="n">Жалпы<small>/${m}</small></th>${prev.length?'<th class="n">Өзгеріс<small>балл</small></th>':''}${e.subj.map((x,i)=>`<th class="n"><i class="xd" style="background:${XC[i%8]}"></i>${esc(x.n)}<small>/${x.max}</small></th>`).join('')}</tr></thead><tbody>${vis.map(r=>{const rk=R.findIndex(x=>x.t===r.t)+1,pt=prevT(r),d=pt==null?null:r.t-pt,s=sBy(r.sid);
     return `<tr><td class="n">${rk<=3?['🥇','🥈','🥉'][rk-1]:rk}</td><td>${s?stuLink(s):esc(r.name)}${!s&&isStaff()?' <span class="chip mid" title="Сайттағы тізімде жоқ">?</span>':''}</td><td class="n"><span class="xc ${xLvl(r.p)}">${r.t}</span></td>${prev.length?`<td class="n">${d==null?'<small class="m">—</small>':`<span class="xdl ${d>0?'up':d<0?'dn':''}">${xDl(d)}</span>`}</td>`:''}${e.subj.map((x,i)=>{const v=r.v[i];return `<td class="n">${v==null?'—':`<span class="xc ${xLvl(xPct(v,x.max))}">${v}</span>`}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
   ${vis.length<n?`<p class="m" style="margin:8px 0 0">Тек сіздің оқушыларыңыз көрсетілген (${vis.length}/${n}).</p>`:''}</section>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest?.('[data-act=tday]');if(!b||b.disabled)return;UI.tday=UI.tday||{};UI.tday[b.dataset.t]=+b.dataset.v;render()});
@@ -2463,6 +2476,7 @@ button.tgh{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;
 .jtg.open{padding-bottom:12px!important}.jtg.open .jtgh{border-bottom:1px solid var(--line)}.jtg .jls{padding:12px 12px 0}
 .jarr .jtst{height:34px!important;min-height:34px!important;padding:0 12px!important;border-radius:99px!important;font-size:13px!important;width:auto!important;flex:none;background:#eef0ec!important;color:#5f675c!important;border:0!important;margin-left:auto}.jarr .jtst.on{background:#e7effa!important;color:#2f6db5!important}
 .jbulk{flex-wrap:wrap!important;width:auto!important;max-width:calc(100vw - 24px)!important;row-gap:6px}.jbulk [data-v=test]{background:#e7effa!important;color:#2f6db5!important;border-color:#e7effa!important}
+.xp{position:relative}.xpng{position:absolute;top:14px;right:14px;height:32px;padding:0 12px;border:0;border-radius:99px;background:#eef3e8;color:#3f8f12;font:600 13px/1 inherit;cursor:pointer;z-index:1}.xp>h3{padding-right:90px}.xcap{font:600 13px/1.3 Inter,sans-serif;color:#7d867a;margin:0 0 8px}.xshot{box-shadow:none!important}
 </style>
 </body>
 </html>
