@@ -1274,7 +1274,7 @@ function soloCard(x,doc){const mk=doc?.marks?.[x.id],here=mk==='p'||mk==='l',sv=
   <div class="sorow"><span class="sol">Сынып жұмысы <small>/10</small></span><div class="sc10">${rng(10).map(n=>b('score',n,sv,n)).join('')}</div></div>
   <div class="sorow"><span class="sol">Үй жұмысы <small>/${hm}</small></span>${hm<=10?`<div class="sc10" style="grid-template-columns:auto repeat(${hm},minmax(0,1fr))">${b('hwk','no',hv,'Жоқ')}${rng(hm).map(n=>b('hwk',n,hv,n)).join('')}</div>`:`<input type="text" inputmode="decimal" list="hwNo" class="nin solt" data-hws="${esc(x.id)}" placeholder="/${hm}" value="${here?esc(hv==='no'?'жоқ':(hv??'')):''}" ${d2} aria-label="Үй жұмысы">`}</div>${String(doc?.testName||'').trim()?`
   <div class="sorow"><span class="sol">Зачет <small>/${tm} · алынса ғана</small></span><input type="number" min="0" max="${tm}" step="any" inputmode="decimal" class="nin solt" data-tp="${esc(x.id)}" placeholder="/${tm}" value="${esc(tv??'')}" ${dis} aria-label="Зачет баллы"></div>`:''}
-  <div class="sorow"><span class="sol">Бонус <small>Z-Point</small></span><select class="jzb" data-zb="${esc(x.id)}" ${d2} aria-label="Оқушы бонус Z-Point" title="Бонус Z-Point">${['',1,2,3,4,5].map(v=>`<option value="${v}" ${String((doc?.zb||{})[x.id]??'')===String(v)?'selected':''}>${v===''?'+Z':'+'+v+' Z'}</option>`).join('')}</select></div><div class="sorow"><span class="sol">Коммент <small>ата-анаға кетеді</small></span><input type="text" class="nin solt jcm" data-note="${esc(x.id)}" value="${esc((doc?.notes||{})[x.id]||'')}" placeholder="Мысалы: Бөлшектерді жақсы меңгерді" maxlength="500" ${dis} autocomplete="off" aria-label="Коммент"></div></div>`}
+  <div class="sorow"><span class="sol">Бонус <small>Z-Point</small></span><select class="jzb" data-zb="${esc(x.id)}" ${d2} aria-label="Оқушы бонус Z-Point" title="Бонус Z-Point">${['',1,2,3,4,5,6,7,8,9,10].map(v=>`<option value="${v}" ${String((doc?.zb||{})[x.id]??'')===String(v)?'selected':''}>${v===''?'+Z':'+'+v+' Z'}</option>`).join('')}</select></div><div class="sorow"><span class="sol">Коммент <small>ата-анаға кетеді</small></span><input type="text" class="nin solt jcm" data-note="${esc(x.id)}" value="${esc((doc?.notes||{})[x.id]||'')}" placeholder="Мысалы: Бөлшектерді жақсы меңгерді" maxlength="500" ${dis} autocomplete="off" aria-label="Коммент"></div></div>`}
 function attBody(l){
   const g=gBy(l.groupId),doc=jDoc(l),marks=doc?.marks||{},list=inLesson(l),dirty=jDirty(l),solo=g?.type==='individual'&&list.length===1;
   const cnt=v=>list.filter(s=>marks[s.id]===v).length,un=list.length-cnt('p')-cnt('l')-cnt('a'),miss=jMiss(l,doc),dis=jro()?'disabled':'',hasT=!!String(doc?.testName||'').trim();
@@ -1283,7 +1283,7 @@ function attBody(l){
   const hd=(n,t,x)=>`<div class="jbh"><h4>${t}</h4>${x||''}</div>`;
   const o10=v=>`<option value="">—</option>${[10,9,8,7,6,5,4,3,2,1].map(n=>`<option value="${n}" ${String(v)===String(n)?'selected':''}>${n}/10</option>`).join('')}`;
   const row=x=>{const mk=marks[x.id],hv=(doc?.hwk||{})[x.id],tv=(doc?.test||{})[x.id],sv=(doc?.scores||{})[x.id],here=mk==='p'||mk==='l',d2=jro()||!here?'disabled':'';
-    return `<div class="jgr" data-st="${mk||''}"><span><button type="button" class="lnk jnm" data-act="stu" data-id="${esc(x.id)}" title="Оқушының бетін ашу">${esc(x.name)}</button></span><select class="jmk" data-mks="${esc(x.id)}" ${dis} aria-label="${esc(x.name)} келуі"><option value="">—</option>${[['p','Келді'],['l','Кешікті'],['a','Келмеді']].map(([k,t])=>`<option value="${k}" ${mk===k?'selected':''}>${t}</option>`).join('')}</select><input type="text" inputmode="decimal" list="hwNo" class="nin" data-hws="${esc(x.id)}" placeholder="/${esc(doc?.hwMax||10)}" value="${here?esc(hv==='no'?'жоқ':(hv??'')):''}" ${d2} aria-label="${esc(x.name)} үй жұмысы"><select data-scs="${esc(x.id)}" ${d2} aria-label="${esc(x.name)} сынып жұмысы">${o10(here?sv:'')}</select>${hasT?`<input type="number" min="0" max="${esc(doc?.testMax||10)}" step="any" inputmode="decimal" class="nin" data-tp="${esc(x.id)}" placeholder="/${esc(doc?.testMax||10)}" value="${esc(tv??'')}" ${dis} aria-label="${esc(x.name)} зачет баллы">`:''}<div class="jcmw"><input type="text" class="nin jcm" data-note="${esc(x.id)}" value="${esc((doc?.notes||{})[x.id]||'')}" placeholder="💬 Коммент (ата-анаға кетеді)" maxlength="500" ${dis} autocomplete="off" aria-label="${esc(x.name)} коммент"><select class="jzb" data-zb="${esc(x.id)}" ${d2} aria-label="${esc(x.name)} бонус Z-Point" title="Бонус Z-Point">${['',1,2,3,4,5].map(v=>`<option value="${v}" ${String((doc?.zb||{})[x.id]??'')===String(v)?'selected':''}>${v===''?'+Z':'+'+v+' Z'}</option>`).join('')}</select></div></div>`};
+    return `<div class="jgr" data-st="${mk||''}"><span><button type="button" class="lnk jnm" data-act="stu" data-id="${esc(x.id)}" title="Оқушының бетін ашу">${esc(x.name)}</button>${(()=>{const b=zBal(x.id),lz=zLesson(doc,x.id);return `<small class="jzt" title="Жинаған Z-Point">🪙 ${b??'…'}${lz?` <b>+${lz}</b>`:''}</small>`})()}</span><select class="jmk" data-mks="${esc(x.id)}" ${dis} aria-label="${esc(x.name)} келуі"><option value="">—</option>${[['p','Келді'],['l','Кешікті'],['a','Келмеді']].map(([k,t])=>`<option value="${k}" ${mk===k?'selected':''}>${t}</option>`).join('')}</select><input type="text" inputmode="decimal" list="hwNo" class="nin" data-hws="${esc(x.id)}" placeholder="/${esc(doc?.hwMax||10)}" value="${here?esc(hv==='no'?'жоқ':(hv??'')):''}" ${d2} aria-label="${esc(x.name)} үй жұмысы"><select data-scs="${esc(x.id)}" ${d2} aria-label="${esc(x.name)} сынып жұмысы">${o10(here?sv:'')}</select>${hasT?`<input type="number" min="0" max="${esc(doc?.testMax||10)}" step="any" inputmode="decimal" class="nin" data-tp="${esc(x.id)}" placeholder="/${esc(doc?.testMax||10)}" value="${esc(tv??'')}" ${dis} aria-label="${esc(x.name)} зачет баллы">`:''}<div class="jcmw"><input type="text" class="nin jcm" data-note="${esc(x.id)}" value="${esc((doc?.notes||{})[x.id]||'')}" placeholder="💬 Коммент (ата-анаға кетеді)" maxlength="500" ${dis} autocomplete="off" aria-label="${esc(x.name)} коммент"><select class="jzb" data-zb="${esc(x.id)}" ${d2} aria-label="${esc(x.name)} бонус Z-Point" title="Бонус Z-Point">${['',1,2,3,4,5,6,7,8,9,10].map(v=>`<option value="${v}" ${String((doc?.zb||{})[x.id]??'')===String(v)?'selected':''}>${v===''?'+Z':'+'+v+' Z'}</option>`).join('')}</select></div></div>`};
   const sent=doc?.sent?`<span class="jsent">✓ ${esc(new Date(doc.sent).toTimeString().slice(0,5))} көшірілді</span>`:'';
   return `${role==='admin'?'<p class="note" style="margin-bottom:12px">🔒 Журналды тек мұғалім толтырады. Сіз тек қарай аласыз.</p>':''}${list.length?'':emptyBox('👥',`${g?.name||'Бұл топ'} тобында оқушы жоқ`,isStaff()?'«Оқушылар» бөлімінде оқушыларды қосыңыз.':'Әкімшіге хабарлаңыз.')}
   ${list.length?`<section class="jsh jw">
@@ -1905,12 +1905,21 @@ function soloMsg(s,l,a,ru){const subj=ru?SUBJ_RU[nsub(l.subject)]||l.subject:l.s
   else L.push(ru?`Сегодня ${B(s.name)} не смог(ла) прийти на урок «${subj}».`:`Бүгін ${B(s.name)} ${low} сабағына келе алмады.`);
   if(has(ts)){const tn=String(a.testName||'').replace(/\s*тақырыб\S*\s+бойынша.*$/i,'').replace(/^\s*(зач[её]т\s+)?по\s+теме\s*/i,'').replace(/^[«"]|[»"]$/g,'').trim();if(tn)L.push(ru?`Тема зачёта: «${tn}»`:`Зачет тақырыбы: «${tn}»`)}
   const P=[];if(here&&has(hk))P.push(`▫️ ${ru?'д/з':'ү/ж'}: ${hk==='no'?(ru?'не выполнено':'жоқ'):`${hk}/${a.hwMax||10}`}`);if(here&&has(sc))P.push(`▫️ ${ru?'кл/р':'сын/ж'}: ${sc}/10`);if(has(ts))P.push(`▫️ ${ru?'зачёт':'зачет'}: ${ts}/${a.testMax||10}`);
+  {const zl=zLine(a,s.id,ru);if(zl)P.push(zl)}
   const c=String(a.notes?.[s.id]||'').trim();if(c)P.push(`💬 ${c}`);
   if(P.length)L.push('',ru?'📊 Результаты:':'📊 Нәтижесі:',...P);
   if(a.hw&&here)L.push('━━━━━━━━━━━━',ru?`✍️ Домашнее задание: ${String(a.hw).trim().replace(/\s*(берілді|задано)\.?$/i,'').replace(/\.$/,'')}.`:`✍️ Үйге ${String(a.hw).trim().replace(/\s*(берілді|задано)\.?$/i,'').replace(/\.$/,'')} берілді.`);
   return L.join('\n')}
 function jSplit(l){if(isXG(l.groupId))return null;const by=new Map();for(const x of inLesson(l)){const g=gBy(x.groupId)?x.groupId:'_';if(!by.has(g))by.set(g,[]);by.get(g).push(x)}return by.size>1?[...by.entries()].sort((a,b)=>a[0]==='_'?1:b[0]==='_'?-1:byName(gBy(a[0]),gBy(b[0]))):null}
 function jCopyBtns(l,doc,pri){const sp=jSplit(l);if(!sp)return `<button type="button" class="btn${pri?' pri':''} jcopy" data-act="jshare" data-v="copy">Көшіру</button>`;return `<div class="jgcp"><small>Бұл сабақта ${sp.length} топтың оқушылары бар. Әр топтың ата-аналар чатына тек сол топтың балаларының нәтижесін көшіріңіз:</small>${sp.map(([g,a])=>{const ok=doc?.sentG?.[g];return `<button type="button" class="btn${ok?'':' pri'} jcopy" data-act="jshare" data-v="copy" data-g="${esc(g)}">${ok?'✓':'📋'} ${esc(g==='_'?'Топсыз':gBy(g)?.name||g)} · ${a.length} оқушы</button>`}).join('')}</div>`}
+/* Z-Point: ереже (директор белгілейді) және журналдағы көрініс */
+const ZR={r:null,bal:{},ask:new Set(),t:0};
+function zRules(){if(ZR.r||ZR._l||!window.ZSB)return ZR.r;ZR._l=1;window.ZSB.from('zp_rules').select('rules').eq('id',1).maybeSingle().then(({data})=>{ZR.r=data?.rules||{};render()},()=>{ZR._l=0});return ZR.r}
+function zLesson(doc,sid){const r=zRules()||{},mk=doc?.marks?.[sid],here=mk==='p'||mk==='l',n=k=>+r[k]||0,num=v=>v!=null&&v!==''&&v!=='no'&&!isNaN(+v);if(!doc||String(doc.date||UI.attD)<'2026-12-22')return 0;
+  let z=0;if(here){z+=n('present');const hk=doc.hwk?.[sid];if(num(hk)&&+hk>=(n('hwPct')||80)/100*(+doc.hwMax||10))z+=n('hw');const sc=doc.scores?.[sid];if(num(sc)&&+sc>=(n('scMin')||8))z+=n('sc');const ts=doc.test?.[sid];if(String(doc.testName||'').trim()&&num(ts)&&+ts>=(n('testPct')||90)/100*(+doc.testMax||10))z+=n('test')}
+  const zb=+(doc.zb?.[sid])||0;z+=Math.max(0,Math.min(zb,r.zbMax!=null?+r.zbMax:10));return Math.round(z)}
+function zBal(sid){if(!(sid in ZR.bal)&&!ZR.ask.has(sid)){ZR.ask.add(sid);clearTimeout(ZR.t);ZR.t=setTimeout(async()=>{const ids=[...ZR.ask].filter(x=>!(x in ZR.bal));if(!ids.length||!window.ZSB)return;const{data}=await window.ZSB.rpc('zp_balances',{p_sids:ids});for(const x of ids)ZR.bal[x]=data?.[x]??0;render()},250)}return ZR.bal[sid]}
+const zLine=(doc,sid,ru)=>{const z=zLesson(doc,sid);return z>0?`🪙 Z-Point: +${z}`:''};
 function jSummary(l,sub,sg){{const d0=UI.attD,dc=(UI.jd&&UI.jd.id===l.id+'_'+d0?UI.jd.o:attOf(l.id,d0))||{},ls=inLesson(l);if(gBy(l.groupId)?.type==='individual'&&ls.length===1)return {txt:soloMsg(ls[0],l,dc,isRuG(ls[0].groupId)),un:dc.marks?.[ls[0].id]?0:1}}const d=UI.attD,doc=(UI.jd&&UI.jd.id===l.id+'_'+d?UI.jd.o:attOf(l.id,d))||{},m=doc.marks||{},sc=doc.scores||{},hk=doc.hwk||{},ts=doc.test||{},list=sub||inLesson(l);
   const fn=x=>{const p=String(x.name||'').trim().split(/\s+/);return p.length>1?p[p.length-1]:p[0]},cnt={};for(const x of list){const k=fn(x);cnt[k]=(cnt[k]||0)+1}
   const nm=x=>x.name,here=x=>m[x.id]==='p'||m[x.id]==='l',has=(o,x)=>o[x.id]!=null&&o[x.id]!=='',A=list.filter(x=>m[x.id]==='a'),Lt=list.filter(x=>m[x.id]==='l'),desc=o=>(a,b)=>(+o[b.id]||0)-(+o[a.id]||0);
@@ -1924,6 +1933,7 @@ function jSummary(l,sub,sg){{const d0=UI.attD,dc=(UI.jd&&UI.jd.id===l.id+'_'+d0?
       if(has(hk,x))L.push(`▫️ ${ru?'д/з':'ү/ж'}: ${hk[x.id]==='no'?(ru?'не выполнено':'жоқ'):hk[x.id]+'/'+(doc.hwMax||10)}`);
       if(has(sc,x))L.push(`▫️ ${ru?'кл/р':'сын/ж'}: ${sc[x.id]}/10`);
       if(has(ts,x))L.push(`▫️ ${ru?'зачёт':'зачет'}: ${ts[x.id]}/${doc.testMax||10}`);
+      const zl=zLine(doc,x.id,ru);if(zl)L.push(zl);
       const c=String(nt[x.id]||'').trim();if(c)L.push(`💬 ${c}`);
       L.push('━━━━━━━━━━━━')})}
   if(doc.hw)L.push(ru?`✍️ Домашнее задание: ${String(doc.hw).replace(/\s*(задано|берілді)\.?$/i,'').replace(/\.$/,'')}.`:`✍️ Үйге ${String(doc.hw).replace(/\s*берілді\.?$/i,'').replace(/\.$/,'')} берілді.`);
@@ -2351,6 +2361,7 @@ async function onLoad(keys,force){
   const job=[];
   for(const k of keys){if(ON[k]!==undefined&&!force)continue;ON[k]=ON[k]??null;
     if(k==='me')job.push(onRpc('online_me').then(v=>ON.me=v));
+    if(k==='sch')job.push(onRpc('online_my_schedule').then(v=>ON.sch=v||[]));
     if(k==='res')job.push(onRpc('online_my_results').then(v=>ON.res=v||[]));
     if(k==='tests')job.push(onRpc('online_tests_list').then(v=>ON.tests=v||[]));
     if(k==='rating')job.push(onRpc('online_rating').then(v=>ON.rating=v||[]));
@@ -2378,14 +2389,14 @@ function vOnline(){
 const onPct=(v,m)=>v==null||v===''||!m?null:Math.round(+v/(+m)*100);
 const onMk=m=>m==='p'?'<span class="chip ok">Келді</span>':m==='l'?'<span class="chip mid">Кешікті</span>':m==='a'?'<span class="chip bad">Келмеді</span>':'';
 function vOnStu(){
-  onLoad(['me','res','tests','rating','shop']);
+  onLoad(['me','res','sch','tests','rating','shop']);
   const me=ON.me;
   if(me===null||me===undefined)return skel();
   if(!me)return emptyBox('🎓','Аккаунт оқушымен байланыспаған','Әкімшіге хабарласыңыз');
   if(UI.onRun)return vOnRun();
   const tab=UI.ont||'home';
   const head=`<section class="onhero"><div><small>${esc(me.group||'')}</small><h2>${esc(me.name)}</h2></div><div class="onz"><b>🪙 ${zFmt(me.z)}</b><span>${me.grade?me.grade+'-сыныптар арасында':'Рейтингте'}: <b>${me.rank}</b>-орын / ${me.of}</span></div></section>`;
-  const T=[['home','🏠 Басты'],['les','📒 Сабақтарым'],['traj','📈 Траектория'],['tasks','📝 Тапсырмалар'],['shop','🛍 Z-Shop'],['hist','🕘 Z тарихы']];
+  const T=[['home','🏠 Басты'],['sched','🗓 Кесте'],['les','📒 Сабақтарым'],['traj','📈 Траектория'],['tasks','📝 Тапсырмалар'],['shop','🛍 Z-Shop'],['hist','🕘 Z тарихы']];
   const tabs=`<div class="seg ontab" role="tablist">${T.map(([k,t])=>`<button type="button" role="tab" data-act="ont" data-v="${k}" class="${tab===k?'on':''}" aria-selected="${tab===k}">${t}</button>`).join('')}</div>`;
   const R=ON.res||[];let body='';
   if(tab==='home'){const tz=(ON.tests||[]).filter(t=>t.done).reduce((s,t)=>s+(t.z||0),0),todo=(ON.tests||[]).filter(t=>!t.done).length;
@@ -2394,20 +2405,29 @@ function vOnStu(){
     <h3 class="ssec">Соңғы сабақтар</h3>${R.length?onLesList(R.slice(0,4)):emptyBox('📒','Әзірге сабақ нәтижесі жоқ','Мұғалім журналды толтырғанда осында шығады')}
     ${R.length>4?`<button type="button" class="btn sm" data-act="ont" data-v="les">Барлық сабақ ›</button>`:''}
     <h3 class="ssec" style="margin-top:18px">🏆 Рейтинг</h3>${onRatingHtml(ON.rating||[])}
-    <p class="m onrule">Z-Point қалай жиналады: сабаққа келсең +1, үй жұмысы 80%-дан жоғары болса +2, сынып жұмысы 8-ден жоғары болса +2, зачет 90%-дан жоғары болса +3, мұғалім бонус та бере алады. Онлайн тапсырмада әр дұрыс жауапқа +1, 90%-дан жоғары нәтижеге тағы +5.</p>`}
+`}
+  if(tab==='sched')body=onSched(ON.sch||[]);
   if(tab==='les')body=R.length?onLesList(R):emptyBox('📒','Әзірге сабақ нәтижесі жоқ','Мұғалім журналды толтырғанда осында шығады');
   if(tab==='traj')body=onTraj(R);
   if(tab==='tasks'){const L=ON.tests||[];const todo=L.filter(t=>!t.done),done=L.filter(t=>t.done);
     body=!L.length?emptyBox('📝','Әзірге тапсырма жоқ','Жаңа тапсырма қосылғанда осында шығады'):
       `${todo.length?`<h3 class="ssec">Орындайтын тапсырмалар <span class="chip blu">${todo.length}</span></h3><div class="oncards">${todo.map(t=>`<button type="button" class="oncard" data-act="on-start" data-id="${t.id}"><span><b>${esc(t.title)}</b><small>${esc(t.subject||'')} · ${t.n} сұрақ</small></span><span class="chip ok">Бастау ›</span></button>`).join('')}</div>`:''}
       ${done.length?`<h3 class="ssec">Орындалған</h3><div class="oncards">${done.map(t=>`<div class="oncard done"><span><b>${esc(t.title)}</b><small>${esc(t.subject||'')} · ${t.score}/${t.total} дұрыс</small></span><span class="chip ${t.score*10>=t.total*9?'ok':t.score*2>=t.total?'mid':'bad'}">+${t.z} Z</span></div>`).join('')}</div>`:''}
-      <p class="m onrule">Әр дұрыс жауапқа — 1 Z. 90%-дан жоғары нәтижеге — қосымша 5 Z. Әр тапсырманы бір рет орындауға болады.</p>`}
+      <p class="m onrule">Әр тапсырманы бір рет орындауға болады.</p>`}
   if(tab==='shop'){const sh=ON.shop||{items:[],orders:[]};
     body=`<div class="onbal">Сенің балансың: <b>🪙 ${zFmt(me.z)}</b></div>${sh.items.length?`<div class="onshop">${sh.items.map(it=>{const out=it.stock!=null&&it.stock<=0,can=!out&&me.z>=it.price;return `<div class="onitem ${out?'out':''}">${it.img?`<img class="onimg" src="${esc(it.img)}" alt="" loading="lazy">`:`<div class="oni">${esc(it.emoji||'🎁')}</div>`}<b>${esc(it.title)}</b><span class="onp">🪙 ${zFmt(it.price)}</span><small>${out?'<span class="chip bad">Бітіп қалды</span>':it.stock!=null?'Қалды: '+it.stock+' дана':''}</small>${out?'':`<button type="button" class="btn sm ${can?'pri':''}" data-act="on-buy" data-id="${it.id}" ${can?'':'disabled'}>${can?'Сатып алу':'Тағы '+(it.price-me.z)+' Z керек'}</button>`}</div>`}).join('')}</div>`:emptyBox('🛍','Z-Shop әзірге бос','')}
     ${sh.orders.length?`<h3 class="ssec">Менің чектерім</h3><div class="onlist">${sh.orders.map(o=>`<button type="button" class="onrow" data-act="on-rcpt" data-id="${o.id}"><span>🧾 ${esc(o.title)} <small>№${String(o.id).padStart(5,'0')} · ${onDate(o.at)}</small></span><span class="chip ${o.status==='given'?'ok':o.status==='cancelled'?'bad':'mid'}">${o.status==='given'?'✓ Берілді':o.status==='cancelled'?'Болдырылмады':'Дүкеннен ал'}</span></button>`).join('')}</div>`:''}`}
   if(tab==='hist'){const h=[...(ON.shop?.history||[]).map(x=>({d:x.d,r:x.r,at:x.at})),...(ON.shop?.lessons||[]).map(x=>({d:x.z,r:'Сабақ: '+(x.subject||''),at:x.date+'T12:00:00'}))].sort((a,b)=>String(b.at).localeCompare(a.at));
     body=h.length?`<div class="onlist">${h.map(x=>`<div><span>${esc(x.r)} <small>${onDate(x.at)}</small></span><b class="${x.d>0?'zp':'zm'}">${x.d>0?'+':''}${x.d} Z</b></div>`).join('')}</div>`:emptyBox('🕘','Тарих бос','Сабаққа қатысып, тапсырма орындап, алғашқы Z-Point-ты жина')}
   return head+tabs+body+(UI.onRc?onRcptHtml():'');
+}
+function onSched(L){
+  if(!L.length)return emptyBox('🗓','Кесте табылмады','Әкімшіге хабарлас');
+  const td=new Date().getDay(),ord=[1,2,3,4,5,6,0];
+  const today=L.filter(x=>(x.days||[]).includes(td));
+  const card=x=>`<div class="onsr"><span class="onst"><b>${esc(x.start||'')}</b><small>${esc(x.end||'')}</small></span><span><b>${esc(x.subject||'')}</b><small>${esc(x.teacher||'')}${x.room?' · '+esc(x.room):''}</small></span></div>`;
+  return `<section class="panel onsd ontoday"><h3>Бүгін · ${esc(DOWL[td])}</h3>${today.length?today.map(card).join(''):'<p class="m">Бүгін сабақ жоқ 🎉</p>'}</section>
+  ${ord.filter(d=>L.some(x=>(x.days||[]).includes(d))).map(d=>`<section class="panel onsd ${d===td?'cur':''}"><h3>${esc(DOWL[d])}</h3>${L.filter(x=>(x.days||[]).includes(d)).map(card).join('')}</section>`).join('')}`;
 }
 function onLesList(R){
   return `<div class="onles">${R.map(r=>{const hp=onPct(r.hw,r.hwMax),tp=r.testName?onPct(r.test,r.testMax||10):null;
@@ -2451,7 +2471,7 @@ function onRatingHtml(R){
 function vOnRun(){
   const R=UI.onRun,T=R.t;
   if(R.res){const r=R.res;return `<div class="bar"><h2>${esc(T.title)}</h2></div>
-    <section class="onres"><div class="big">${r.score} / ${r.total}</div><div>дұрыс жауап</div><div class="zwin">+${r.z} Z</div>${r.z>r.score?'<small>90%-дан жоғары нәтиже үшін +5 Z бонус!</small>':''}</section>
+    <section class="onres"><div class="big">${r.score} / ${r.total}</div><div>дұрыс жауап</div><div class="zwin">+${r.z} Z</div></section>
     <div class="onq">${T.q.map((q,i)=>{const x=r.res[i]||{};return `<section class="panel onqq"><h3>${i+1}. ${esc(q.q)}</h3><div class="onopts">${q.o.map((o,j)=>`<div class="onopt ${j===x.c?'good':j===x.a?'bad':''}">${'ABCDEF'[j]}) ${esc(o)}${j===x.c?' ✓':j===x.a?' ✕':''}</div>`).join('')}</div></section>`}).join('')}</div>
     <button type="button" class="btn pri" data-act="on-close">Тесттерге оралу</button>`}
   const n=R.ans.filter(a=>a!=null).length;
@@ -2781,6 +2801,8 @@ body[data-role=student] #role,body[data-role=student] #rswW{display:none!importa
 .onrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border:0;border-top:1px solid var(--line);background:none;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}.onlist>.onrow:first-child{border-top:0}.onrow small{color:var(--mut)}
 .onrc-bg{position:fixed;inset:0;z-index:200;background:rgba(20,30,15,.45);display:flex;align-items:center;justify-content:center;padding:16px}.onrc{width:min(360px,100%);background:#fff;border-radius:18px;padding:22px 20px;font-family:ui-monospace,Menlo,monospace;box-shadow:0 20px 50px rgba(0,0,0,.3)}.onrc-h{text-align:center;display:flex;flex-direction:column;font-family:Inter,sans-serif}.onrc-h b{font-size:18px}.onrc-h small{color:var(--mut)}.onrc-n{text-align:center;font-weight:700;margin-top:14px;letter-spacing:1px}.onrc-d{text-align:center;font-size:13px;color:var(--mut);margin-bottom:12px}.onrc-l{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}.onrc-l.tot{font-size:17px;border-top:2px dashed #ccc;margin-top:6px;padding-top:8px}.onrc-sep{border-top:1px dashed #ccc;margin:8px 0}.onrc-st{margin:14px 0;padding:10px;border-radius:10px;text-align:center;font-family:Inter,sans-serif;font-weight:600;background:#fff4d6;color:#7a5200}.onrc-st.given{background:#e6f2dc;color:#2f6f0e}.onrc-st.cancelled{background:#fbe6e6;color:#a32727}.onrc .btn{width:100%}
 .jcmw{grid-column:1/-1;display:flex;gap:6px;align-items:center}.jcmw .jcm{flex:1 1 auto;min-width:0}.jzb{flex:none;width:74px!important;height:32px!important;min-height:32px!important;border-radius:10px!important;font-size:13px!important;padding:0 6px!important;text-align:center}
+.jzt{display:block;font-size:11.5px;color:#a66a00;font-weight:600;margin-top:1px}.jzt b{color:#3f8f12}
+.onsd h3{margin-bottom:6px}.onsd.cur{outline:2px solid #4a9a18}.ontoday{background:linear-gradient(135deg,#f3faee,#fff)}.onsr{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.onsr:first-of-type{border-top:0}.onsr>span{display:flex;flex-direction:column}.onsr small{color:var(--mut)}.onst b{font:700 16px/1 Rubik,sans-serif;color:var(--blue)}
 </style>
 </body>
 </html>
