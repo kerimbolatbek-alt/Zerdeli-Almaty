@@ -2382,6 +2382,7 @@ const onReload=(...k)=>{for(const x of k)delete ON[x];onLoad(k,true)};
 
 function vOnline(){
   if(!zsb())return skel();
+  if(UI.onPrev&&isStaff())return `<div class="onprev"><span>👁 <b>Оқушы көзімен</b> · ${esc(sBy(UI.onPrev)?.name||'')}<small>Тек көру: сатып алу, тест тапсыру өшірулі</small></span><button type="button" class="btn sm" data-act="on-prevx">Шығу</button></div>`+vOnStu();
   return role==='student'?vOnStu():isStaff()?vOnStaff():vOnTeach();
 }
 
@@ -2523,7 +2524,7 @@ function vOnStaff(){
   const tab=UI.ons||'tests',newO=S2.orders.filter(o=>o.status==='new').length;
   const sName=sid=>sBy(sid)?.name||'—',sGrp=sid=>gBy(sBy(sid)?.groupId)?.name||'';
   const tabs=`<div class="seg ontab" role="tablist">${[['tests','📝 Тесттер'],['shop','🛍 Z-Shop'],['orders','🧾 Тапсырыстар'+(newO?` (${newO})`:'')],['stu','🎓 Оқушылар'],['rating','🏆 Рейтинг'],...(role==='director'?[['zr','⚙️ Z тарифі']]:[])].map(([k,t])=>`<button type="button" role="tab" data-act="ons" data-v="${k}" class="${tab===k?'on':''}" aria-selected="${tab===k}">${t}</button>`).join('')}</div>`;
-  const head=`<div class="bar"><h2>Online</h2></div><p class="sumline">Тіркелген оқушы: <b>${S2.links.length}</b> · Z-Point жүйесі</p>`;
+  const head=`<div class="bar"><h2>Online</h2></div><p class="sumline">Тіркелген оқушы: <b>${S2.links.length}</b> · Z-Point жүйесі</p><section class="panel onpv"><b>👁 Оқушы көзімен көру</b><small>Кез келген оқушының кабинеті оған қалай көрінетінін ашып көріңіз</small><div class="onpvf"><input id="onPvQ" list="onPvL" placeholder="Оқушының аты-жөні" autocomplete="off"><datalist id="onPvL">${S.students.filter(x=>x.status!=='left').map(x=>`<option value="${esc(x.name)}">${esc(gBy(x.groupId)?.name||'')}</option>`).join('')}</datalist><button type="button" class="btn pri" data-act="on-prev">Ашу</button></div></section>`;
   let body='';
   if(tab==='zr'){const r=zRules();if(!r)return head+tabs+skel();const F=[['Сабақ (журнал бойынша)',''],['present','Сабаққа келсе (кешіксе де)'],['hw','Үй жұмысы жақсы болса'],['hwPct','  … үй жұмысы неше %-дан бастап'],['sc','Сынып жұмысы жақсы болса'],['scMin','  … сынып жұмысы нешеден бастап (/10)'],['test','Зачет жақсы болса'],['testPct','  … зачет неше %-дан бастап'],['zbMax','Мұғалім бонусының ең көбі (бір сабаққа)'],['Онлайн тапсырма',''],['tCorrect','Әр дұрыс жауапқа'],['tBonus','Жоғары нәтижеге қосымша'],['tBonusPct','  … неше %-дан бастап']];
     body=`<section class="panel"><p class="m">Тарифті мұғалімдермен ақылдасып осында қойыңыз. 0 тұрса — ол үшін Z берілмейді. Мұғалім журналда әр оқушыға қосымша бонус бере алады. Сабақ Z-Point-ы 22.12.2026-дан бастап есептеледі; тарифті өзгертсеңіз, бұрынғы сабақтар да жаңа тарифпен қайта есептеледі.</p>
@@ -2630,6 +2631,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-ac
         const r=it?await sb.from('shop_items').update(row).eq('id',it.id):await sb.from('shop_items').insert(row);if(r.error){onErr(r.error);return false}onReload('st')});return}
   if(a==='on-ord'){const v=b.dataset.v;if(v==='cancelled'&&!confirm('Тапсырысты болдырмайсыз ба? Оқушыға Z-Point қайтарылады.'))return;b.disabled=true;try{await onRpc('shop_order_set',{p_id:+id,p_status:v});toast(v==='given'?'Берілді деп белгіленді':'Болдырылмады, Z қайтарылды');onReload('st')}catch(err){onErr(err);b.disabled=false}return}
   if(a==='on-zr'){const f=document.getElementById('zrF');if(!f)return;const r={};for(const i of f.querySelectorAll('input'))r[i.name]=Math.max(0,Math.min(100,+i.value||0));b.disabled=true;const q=await sb.from('zp_rules').upsert({id:1,rules:r,updated_at:new Date().toISOString()});b.disabled=false;if(q.error){onErr(q.error);return}ZR.r=r;ZR.bal={};ZR.ask.clear();toast('Z тарифі сақталды');onReload('st','rating');return}
+  if(a==='on-prev'){const q=xnorm(document.getElementById('onPvQ')?.value||'');if(!q){toast('Оқушының атын жазыңыз');return}
+    const L=S.students.filter(x=>x.status!=='left'),st=L.find(x=>xnorm(x.name)===q)||L.find(x=>xnorm(x.name).includes(q));if(!st){toast('Оқушы табылмады');return}
+    b.disabled=true;try{await onRpc('online_preview_set',{p_sid:st.id});for(const k of ['me','res','sch','tests','rating','shop'])delete ON[k];UI.onPrev=st.id;UI.ont='home';UI.onCart={};UI.onRc=null;render();scrollTo(0,0)}catch(err){onErr(err);b.disabled=false}return}
+  if(a==='on-prevx'){UI.onPrev=null;for(const k of ['me','res','sch','tests','rating','shop'])delete ON[k];render();onRpc('online_preview_set',{p_sid:null}).catch(()=>{});scrollTo(0,0);return}
   if(a==='on-adj'){const n=sBy(id)?.name||'';const s=prompt(`${n}: қанша Z қосу керек? (алу үшін минуспен жазыңыз, мысалы -5)`);const d=parseInt(s);if(!d)return;const why=prompt('Себебі:',d>0?'Белсенділік үшін':'Түзету')||'Әкімші';
     const r=await sb.from('zp_ledger').insert({student_id:id,delta:d,reason:why.slice(0,80)});if(r.error){onErr(r.error);return}toast('Сақталды');onReload('st','rating');return}
   if(a==='on-unlink'){if(!confirm(`${b.dataset.n} аккаунтын оқушыдан ажыратасыз ба? Оқушы қайта тіркеле алады. Z-Point сақталады.`))return;const r=await sb.from('online_students').delete().eq('user_id',id);if(r.error){onErr(r.error);return}toast('Ажыратылды');onReload('st');return}
@@ -2854,6 +2859,8 @@ body[data-role=student] #role,body[data-role=student] #rswW{display:none!importa
 .onrc-stamp{position:absolute;top:330px;right:16px;transform:rotate(-14deg);border:3px solid #2f8a12;color:#2f8a12;border-radius:10px;padding:4px 12px;font:800 24px/1.1 Inter,sans-serif;letter-spacing:2px;text-align:center;opacity:.85;background:rgba(255,255,255,.6);pointer-events:none}.onrc-stamp small{display:block;font-size:10px;letter-spacing:0;font-weight:600}.onrc-stamp.bad{border-color:#b42323;color:#b42323}
 .onrc-give{margin:12px 0 4px;padding:10px;border:1.5px dashed #4a9a18;border-radius:10px;font:13px/1.4 Inter,sans-serif;background:#f5fbef}.onrc-give .btn{margin-top:8px}
 .ongc{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}.ongc>div{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.ongc>.btn{flex:none}.ongc small{color:var(--mut)}
+.onprev{position:sticky;top:8px;z-index:6;display:flex;gap:10px;align-items:center;justify-content:space-between;background:#1f3d0c;color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:12px;box-shadow:0 8px 20px rgba(0,0,0,.18)}.onprev span{display:block;min-width:0}.onprev small{display:block;opacity:.75}
+.onpv{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}.onpv small{color:var(--mut)}.onpvf{display:flex;gap:8px;margin-top:6px}.onpvf input{flex:1;min-width:0}
 </style>
 </body>
 </html>
