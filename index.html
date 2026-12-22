@@ -1165,9 +1165,9 @@ function vToday(){
   const lj=jNeed(les,t),done=jDone(les,t);
   const myG=isStaff()?null:[...new Set(vis().map(l=>l.groupId))],low=lowAtt(m,myG);
   let kp;
-  if(isStaff()){const tt=teachersOn(t),dd=tt.map(x=>S.daily.find(d=>d.id===x.tid+'_'+t)),lesTot=tt.reduce((a,x)=>a+x.ls.filter(l=>!isPause(l,t)).length,0),came=tt.reduce((a,x,i)=>a+x.ls.filter(l=>{const v=fbObj(dd[i]?.arrive)[l.id];return v==='ontime'||v==='late'}).length,0),fbTot=tt.reduce((a,x)=>a+new Set(x.ls.filter(l=>!isOff(l,t)).map(l=>l.groupId)).size,0),fb=tt.reduce((a,x,i)=>a+[...new Set(x.ls.filter(l=>!isOff(l,t)).map(l=>l.groupId))].filter(g=>fbObj(dd[i]?.feedback)[g]==='yes').length,0),avg=monthAvg(m);
+  if(isStaff()){const tt=teachersOn(t),dd=tt.map(x=>S.daily.find(d=>d.id===x.tid+'_'+t)),lesTot=tt.reduce((a,x)=>a+x.ls.filter(l=>!isPause(l,t)).length,0),came=tt.reduce((a,x,i)=>a+x.ls.filter(l=>{const v=fbObj(dd[i]?.arrive)[l.id];return v==='ontime'||v==='late'}).length,0),lateN=tt.reduce((a,x,i)=>a+x.ls.filter(l=>!isPause(l,t)&&fbObj(dd[i]?.arrive)[l.id]==='late').length,0),absN=tt.reduce((a,x,i)=>a+x.ls.filter(l=>!isPause(l,t)&&fbObj(dd[i]?.arrive)[l.id]==='absent').length,0),fbTot=tt.reduce((a,x)=>a+new Set(x.ls.filter(l=>!isOff(l,t)).map(l=>l.groupId)).size,0),fb=tt.reduce((a,x,i)=>a+[...new Set(x.ls.filter(l=>!isOff(l,t)).map(l=>l.groupId))].filter(g=>fbObj(dd[i]?.feedback)[g]==='yes').length,0),avg=monthAvg(m);
     const ta=todayAtt(t),ex=expectedToday(t),mt=(n,d)=>`<div class="meter"><i style="width:${d?Math.round(n/d*100):0}%"></i></div>`;
-    kp=`<a class="kpi kl" href="#attendance" data-act="att-today"><b>${came} / ${lesTot}</b><span>сабаққа мұғалім келді</span>${mt(came,lesTot)}<em>Толығырақ →</em></a>
+    kp=`<a class="kpi kl" href="#attendance" data-act="att-today"><b>${came} / ${lesTot}</b><span>сабаққа мұғалім келді${lateN||absN||lesTot-came-absN?`<small class="kpis">${[lateN?`оның ${lateN}-і кешікті`:'',absN?`${absN} келмеді`:'',lesTot-came-absN>0?`${lesTot-came-absN} белгіленбеген`:''].filter(Boolean).join(' · ')}</small>`:''}</span>${mt(came,lesTot)}<em>Толығырақ →</em></a>
     <a class="kpi kl" href="#schedule" data-act="sch-today"><b>${done} / ${lj.length}</b><span>сабақтың журналы толтырылды</span>${mt(done,lj.length)}<em>Толығырақ →</em></a>
     <a class="kpi kl" href="#attendance" data-act="att-today"><b>${fb} / ${fbTot}</b><span>топқа ата-ана кері байланысы берілді</span>${mt(fb,fbTot)}<em>Толығырақ →</em></a>`}
   else{const mm=teacherMonth(meT().id,m);
@@ -2864,6 +2864,7 @@ body[data-role=student] #role,body[data-role=student] #rswW{display:none!importa
 .chip.exc{background:#e8edf7;color:#4a5a7a}
 [data-c=e]{background:#6b7fa6}
 .jgr[data-st=e] .jmk{background:rgba(90,110,160,.14)!important;color:#4a5a7a!important;border-color:rgba(90,110,160,.4)!important}
+.kpi .kpis{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
 </style>
 </body>
 </html>
