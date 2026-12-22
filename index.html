@@ -2415,7 +2415,10 @@ function vOnStu(){
       ${done.length?`<h3 class="ssec">Орындалған</h3><div class="oncards">${done.map(t=>`<div class="oncard done"><span><b>${esc(t.title)}</b><small>${esc(t.subject||'')} · ${t.score}/${t.total} дұрыс</small></span><span class="chip ${t.score*10>=t.total*9?'ok':t.score*2>=t.total?'mid':'bad'}">+${t.z} Z</span></div>`).join('')}</div>`:''}
       <p class="m onrule">Әр тапсырманы бір рет орындауға болады.</p>`}
   if(tab==='shop'){const sh=ON.shop||{items:[],orders:[]};
-    body=`<div class="onbal">Сенің балансың: <b>🪙 ${zFmt(me.z)}</b></div>${sh.items.length?`<div class="onshop">${sh.items.map(it=>{const out=it.stock!=null&&it.stock<=0,can=!out&&me.z>=it.price;return `<div class="onitem ${out?'out':''}">${it.img?`<img class="onimg" src="${esc(it.img)}" alt="" loading="lazy">`:`<div class="oni">${esc(it.emoji||'🎁')}</div>`}<b>${esc(it.title)}</b><span class="onp">🪙 ${zFmt(it.price)}</span><small>${out?'<span class="chip bad">Бітіп қалды</span>':it.stock!=null?'Қалды: '+it.stock+' дана':''}</small>${out?'':`<button type="button" class="btn sm ${can?'pri':''}" data-act="on-buy" data-id="${it.id}" ${can?'':'disabled'}>${can?'Сатып алу':'Тағы '+(it.price-me.z)+' Z керек'}</button>`}</div>`}).join('')}</div>`:emptyBox('🛍','Z-Shop әзірге бос','')}
+    const C=UI.onCart||(UI.onCart={});for(const id in C)if(!sh.items.some(x=>x.id===+id))delete C[id];
+    const cN=Object.values(C).reduce((a,q)=>a+q,0),cT=sh.items.reduce((a,it)=>a+(C[it.id]||0)*it.price,0),left=me.z-cT;
+    body=`<div class="onbal">Сенің балансың: <b>🪙 ${zFmt(me.z)}</b>${cN?` · себеттен кейін: <b class="${left<0?'zm':''}">${zFmt(left)}</b>`:''}</div>${sh.items.length?`<div class="onshop">${sh.items.map(it=>{const out=it.stock!=null&&it.stock<=0,q=C[it.id]||0,maxQ=it.stock!=null?it.stock:20,canAdd=!out&&q<maxQ&&left>=it.price;return `<div class="onitem ${out?'out':''} ${q?'inc':''}">${it.img?`<img class="onimg" src="${esc(it.img)}" alt="" loading="lazy">`:`<div class="oni">${esc(it.emoji||'🎁')}</div>`}<b>${esc(it.title)}</b><span class="onp">🪙 ${zFmt(it.price)}</span><small>${out?'<span class="chip bad">Бітіп қалды</span>':it.stock!=null?'Қалды: '+it.stock+' дана':''}</small>${out?'':q?`<div class="onqty"><button type="button" class="btn sm" data-act="on-cq" data-id="${it.id}" data-v="-1" aria-label="Азайту">−</button><b>${q}</b><button type="button" class="btn sm pri" data-act="on-cq" data-id="${it.id}" data-v="1" ${canAdd?'':'disabled'} aria-label="Көбейту">+</button></div>`:`<button type="button" class="btn sm ${canAdd?'pri':''}" data-act="on-cq" data-id="${it.id}" data-v="1" ${canAdd?'':'disabled'}>${canAdd?'🛒 Себетке':left<it.price&&!cN?'Тағы '+(it.price-me.z)+' Z керек':'Z жетпейді'}</button>`}</div>`}).join('')}</div>`:emptyBox('🛍','Z-Shop әзірге бос','')}
+    ${cN?`<div class="oncart"><div><b>🛒 Себет: ${cN} зат</b><small>${sh.items.filter(it=>C[it.id]).map(it=>esc(it.title)+(C[it.id]>1?' ×'+C[it.id]:'')).join(', ')}</small></div><div class="oncart-r"><b>🪙 ${zFmt(cT)}</b><button type="button" class="btn sm" data-act="on-cclr">Тазалау</button><button type="button" class="btn pri" data-act="on-cbuy" ${left<0?'disabled':''}>Сатып алу</button></div></div>`:''}
     ${sh.orders.length?`<h3 class="ssec">Менің чектерім</h3><div class="onlist">${sh.orders.map(o=>`<button type="button" class="onrow" data-act="on-rcpt" data-id="${o.id}"><span>🧾 ${esc(o.title)} <small>№${String(o.id).padStart(5,'0')} · ${onDate(o.at)}</small></span><span class="chip ${o.status==='given'?'ok':o.status==='cancelled'?'bad':'mid'}">${o.status==='given'?'✓ Берілді':o.status==='cancelled'?'Болдырылмады':'Дүкеннен ал'}</span></button>`).join('')}</div>`:''}`}
   if(tab==='hist'){const h=[...(ON.shop?.history||[]).map(x=>({d:x.d,r:x.r,at:x.at})),...(ON.shop?.lessons||[]).map(x=>({d:x.z,r:'Сабақ: '+(x.subject||''),at:x.date+'T12:00:00'}))].sort((a,b)=>String(b.at).localeCompare(a.at));
     body=h.length?`<div class="onlist">${h.map(x=>`<div><span>${esc(x.r)} <small>${onDate(x.at)}</small></span><b class="${x.d>0?'zp':'zm'}">${x.d>0?'+':''}${x.d} Z</b></div>`).join('')}</div>`:emptyBox('🕘','Тарих бос','Сабаққа қатысып, тапсырма орындап, алғашқы Z-Point-ты жина')}
@@ -2453,15 +2456,32 @@ function onTraj(R){
   return `<p class="m">Апта бойынша өзгерісің (соңғы ${ks.length} апта)</p>${chart('att','Сабаққа қатысу','#4a9a18','%')}${chart('hw','Үй жұмысы','#2f6db5','%')}${chart('sc','Сынып жұмысы','#d9822b','%')}
   <section class="panel"><h3>Пәндер бойынша</h3><div class="onlist">${[...subj].map(([k,o])=>{const h=avg(o.hw),c=avg(o.sc);return `<div><span><b>${esc(k)}</b></span><span class="onact">${h!=null?`<span class="chip ${h>=80?'ok':h>=50?'mid':'bad'}">ҮЖ ${h}%</span>`:''}${c!=null?`<span class="chip ${c>=80?'ok':c>=50?'mid':'bad'}">СЖ ${c}%</span>`:''}</span></div>`}).join('')}</div></section>`;
 }
+function zLogoSvg(fill){const el=document.querySelector('.logo svg');if(!el)return '';const c=el.cloneNode(true);c.setAttribute('fill',fill);c.removeAttribute('role');c.setAttribute('aria-hidden','true');c.querySelector('title')?.remove();return c.outerHTML}
 function onRcptHtml(){
   const o=(ON.shop?.orders||[]).find(x=>x.id===UI.onRc),me=ON.me;if(!o)return '';
-  return `<div class="onrc-bg" data-act="on-rcx"><div class="onrc" role="dialog" aria-label="Чек">
-    <div class="onrc-h"><b>Zerdeli Z-Shop</b><small>Алматы Сейфуллин филиалы</small></div>
-    <div class="onrc-n">ЧЕК №${String(o.id).padStart(5,'0')}</div><div class="onrc-d">${onDate(o.at)}</div>
-    <div class="onrc-l"><span>Оқушы</span><b>${esc(me?.name||'')}</b></div><div class="onrc-l"><span>Сынып</span><b>${esc(me?.group||'')}</b></div>
-    <div class="onrc-sep"></div><div class="onrc-l"><span>${esc(o.title)} × 1</span><b>${o.price} Z</b></div><div class="onrc-sep"></div>
-    ${o.b0!=null?`<div class="onrc-l"><span>Баланс (дейін)</span><b>${o.b0} Z</b></div><div class="onrc-l"><span>Жұмсалды</span><b>−${o.price} Z</b></div><div class="onrc-l tot"><span>Қалды</span><b>${o.b1} Z</b></div>`:`<div class="onrc-l tot"><span>Барлығы</span><b>${o.price} Z</b></div>`}
-    <div class="onrc-st ${o.status}">${o.status==='given'?'✓ Сыйлық берілді'+(o.done?' · '+onDate(o.done):''):o.status==='cancelled'?'Болдырылмады · Z қайтарылды':'Осы чекті дүкендегі әкімшіге көрсетіп, сыйлығыңды ал'}</div>
+  const L=(o.lines&&o.lines.length?o.lines:[{title:o.title,price:o.price,q:1}]),n=L.reduce((a,x)=>a+(+x.q||1),0),no=String(o.id).padStart(6,'0');
+  const d=new Date(o.at),dd=isNaN(d)?'':`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`,tt=isNaN(d)?'':`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const bars=[...('ZS'+no)].map(c=>c.charCodeAt(0)).flatMap(v=>[v%3+1,(v>>2)%3+1,(v>>4)%2+1,(v>>1)%3+1]).map((w,k)=>`<i style="width:${w*2}px;${k%2?'background:transparent':''}"></i>`).join('');
+  const st=o.status==='given'?['given','✓ ТАУАР БЕРІЛДІ'+(o.done?' · '+onDate(o.done):'')]:o.status==='cancelled'?['cancelled','БОЛДЫРЫЛМАДЫ · Z ҚАЙТАРЫЛДЫ']:['new','Осы чекті дүкендегі әкімшіге көрсетіп, затыңды ал'];
+  return `<div class="onrc-bg" data-act="on-rcx"><div class="onrc" role="dialog" aria-label="Чек №${no}">
+    <div class="onrc-logo">${zLogoSvg('#3f8f12')}</div>
+    <div class="onrc-h"><b>ZERDELI Z-SHOP</b><small>Zerdeli Education · Алматы</small><small>Сейфуллин филиалы</small></div>
+    <div class="onrc-eq dbl"></div>
+    <div class="onrc-n">САТУ ЧЕГІ № ${no}</div>
+    <div class="onrc-l"><span>Күні</span><span>${dd}</span></div><div class="onrc-l"><span>Уақыты</span><span>${tt}</span></div>
+    <div class="onrc-l"><span>Сатып алушы</span><span class="r">${esc(me?.name||'')}</span></div><div class="onrc-l"><span>Сынып</span><span class="r">${esc(me?.group||'')}</span></div>
+    <div class="onrc-eq"></div>
+    <div class="onrc-th"><span>Атауы</span><span>Саны×Баға</span><span>Сома</span></div>
+    ${L.map((x,k)=>`<div class="onrc-it"><span>${k+1}. ${esc(x.title)}</span><span>${+x.q||1}×${x.price}</span><b>${(+x.q||1)*x.price}</b></div>`).join('')}
+    <div class="onrc-eq"></div>
+    <div class="onrc-l"><span>Тауар саны</span><span>${n}</span></div>
+    <div class="onrc-l tot"><span>ЖИЫНЫ</span><b>${o.price} Z</b></div>
+    <div class="onrc-l"><span>Төлем түрі</span><span>Z-Point</span></div>
+    ${o.b0!=null?`<div class="onrc-l"><span>Баланс (дейін)</span><span>${o.b0} Z</span></div><div class="onrc-l"><span>Баланс (кейін)</span><span>${o.b1} Z</span></div>`:''}
+    <div class="onrc-eq dbl"></div>
+    <div class="onrc-bc" aria-hidden="true">${bars}</div><div class="onrc-bn">ZS-${no}</div>
+    <div class="onrc-st ${st[0]}">${st[1]}</div>
+    <div class="onrc-ty">Сатып алғаның үшін рақмет!<br>Білім — ең үлкен байлық 💚</div>
     <button type="button" class="btn pri" data-act="on-rcx">Жабу</button></div></div>`;
 }
 function onRatingHtml(R){
@@ -2573,6 +2593,11 @@ document.addEventListener('change',async e=>{const t=e.target;if(t.id==='onPub'&
       toast('Сурет қойылды');onReload('st')}catch(err){onErr(err)}}});
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act^="on"]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='ont'){UI.ont=b.dataset.v;render();scrollTo(0,0);return}
+  if(a==='on-cq'){const it=(ON.shop?.items||[]).find(x=>x.id===+id);if(!it)return;const C=UI.onCart||(UI.onCart={}),q=Math.max(0,(C[it.id]||0)+(+b.dataset.v));if(q)C[it.id]=q;else delete C[it.id];render();return}
+  if(a==='on-cclr'){UI.onCart={};render();return}
+  if(a==='on-cbuy'){const C=UI.onCart||{},its=(ON.shop?.items||[]).filter(x=>C[x.id]);if(!its.length)return;const tot=its.reduce((s,x)=>s+x.price*C[x.id],0);
+    if(!confirm(`Себеттегі ${its.length} түрлі затты ${tot} Z-ке сатып аласың ба?\n\n${its.map(x=>`• ${x.title} × ${C[x.id]} = ${x.price*C[x.id]} Z`).join('\n')}`))return;
+    b.disabled=true;try{const r=await onRpc('shop_buy_cart',{p_lines:its.map(x=>({id:x.id,q:C[x.id]}))});UI.onCart={};UI.onRc=r?.order||null;toast('Сатып алынды! Чекті әкімшіге көрсет');onReload('me','shop','rating')}catch(err){onErr(err);b.disabled=false;onReload('shop')}return}
   if(a==='on-rcpt'){UI.onRc=+id;render();return}
   if(a==='on-rcx'){if(e.target.closest('.onrc')&&!b.matches('button'))return;UI.onRc=null;render();return}
   if(a==='ont2'){UI.ont2=b.dataset.v;render();return}
@@ -2809,6 +2834,23 @@ body[data-role=student] #role,body[data-role=student] #rswW{display:none!importa
 .jzt{display:block;font-size:11.5px;color:#a66a00;font-weight:600;margin-top:1px}.jzt b{color:#3f8f12}
 .onsd h3{margin-bottom:6px}.onsd.cur{outline:2px solid #4a9a18}.ontoday{background:linear-gradient(135deg,#f3faee,#fff)}.onsr{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.onsr:first-of-type{border-top:0}.onsr>span{display:flex;flex-direction:column}.onsr small{color:var(--mut)}.onst b{font:700 16px/1 Rubik,sans-serif;color:var(--blue)}
 .zrf h3{margin:14px 0 4px}.zrr{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.zrr input{text-align:center}.zrf .btn{margin-top:12px;width:100%}
+.onrc{width:min(340px,100%);max-height:calc(100vh - 40px);overflow:auto;background:#fffefa;border-radius:4px;padding:20px 18px 18px;font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;color:#222;box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative;-webkit-mask:radial-gradient(circle 7px at 50% 0,#0000 98%,#000) 50% 0/16px 51% repeat-x,radial-gradient(circle 7px at 50% 100%,#0000 98%,#000) 50% 100%/16px 51% repeat-x;mask:radial-gradient(circle 7px at 50% 0,#0000 98%,#000) 50% 0/16px 51% repeat-x,radial-gradient(circle 7px at 50% 100%,#0000 98%,#000) 50% 100%/16px 51% repeat-x;padding-top:26px;padding-bottom:24px}
+.onrc-logo{display:flex;justify-content:center;margin-bottom:6px}.onrc-logo svg{height:54px;width:auto}
+.onrc-h{text-align:center;display:flex;flex-direction:column;gap:1px}.onrc-h b{font-size:16px;letter-spacing:2px}.onrc-h small{color:#555;font-size:12px}
+.onrc-eq{border-top:1.5px dashed #aaa;margin:9px 0}.onrc-eq.dbl{border-top:3px double #888}
+.onrc-n{text-align:center;font-weight:700;letter-spacing:1px;margin:4px 0 6px;font-size:14px}
+.onrc-l{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-size:13px}.onrc-l .r{text-align:right}
+.onrc-l.tot{font-size:18px;font-weight:700;margin:4px 0;padding:6px 0;border-top:1px dashed #bbb;border-bottom:1px dashed #bbb}
+.onrc-th{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:10px;font-size:11px;color:#666;text-transform:uppercase;padding-bottom:4px}.onrc-th span:last-child{min-width:44px;text-align:right}
+.onrc-it{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:10px;font-size:13px;padding:3px 0;align-items:baseline}.onrc-it>span:nth-child(2){color:#555}.onrc-it b{text-align:right}
+.onrc-bc{display:flex;justify-content:center;height:40px;margin:10px 0 2px}.onrc-bc i{display:block;height:100%;background:#222}
+.onrc-bn{text-align:center;font-size:11px;letter-spacing:3px;color:#555}
+.onrc-st{margin:12px 0 8px;padding:9px;border-radius:8px;text-align:center;font-family:Inter,sans-serif;font-weight:600;font-size:13px;background:#fff4d6;color:#7a5200}.onrc-st.given{background:#e6f2dc;color:#2f6f0e}.onrc-st.cancelled{background:#fbe6e6;color:#a32727}
+.onrc-ty{text-align:center;font-size:12px;color:#555;margin-bottom:12px}.onrc .btn{width:100%;font-family:Inter,sans-serif}
+.onqty{display:flex;align-items:center;justify-content:center;gap:10px}.onqty .btn{width:36px;padding:0}.onqty b{min-width:20px;text-align:center;font-size:16px}
+.onitem.inc{outline:2px solid #4a9a18}
+.oncart{position:sticky;bottom:10px;z-index:5;margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(30,60,10,.18)}.oncart>div:first-child{display:flex;flex-direction:column;min-width:0;flex:1 1 160px}.oncart small{color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.oncart-r{display:flex;gap:8px;align-items:center}.oncart-r>b{font:700 17px Rubik,sans-serif;margin-right:4px}
+.onrow{gap:10px}.onrow>.chip{flex:none;white-space:nowrap}.onrow>span:first-child{min-width:0}
 </style>
 </body>
 </html>
