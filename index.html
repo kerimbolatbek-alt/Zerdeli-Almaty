@@ -2599,7 +2599,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-ac
   if(a==='on-cbuy'){const C=UI.onCart||{},its=(ON.shop?.items||[]).filter(x=>C[x.id]);if(!its.length)return;const tot=its.reduce((s,x)=>s+x.price*C[x.id],0);
     if(!confirm(`Себеттегі ${its.length} түрлі затты ${tot} Z-ке сатып аласың ба?\n\n${its.map(x=>`• ${x.title} × ${C[x.id]} = ${x.price*C[x.id]} Z`).join('\n')}`))return;
     b.disabled=true;try{const r=await onRpc('shop_buy_cart',{p_lines:its.map(x=>({id:x.id,q:C[x.id]}))});UI.onCart={};UI.onRc=r?.order||null;toast('Сатып алынды! Чекті әкімшіге көрсет');onReload('me','shop','rating')}catch(err){onErr(err);b.disabled=false;onReload('shop')}return}
-  if(a==='on-give'){if(!confirm('Зат оқушының қолына берілді ме?'))return;b.disabled=true;try{await onRpc('shop_order_give',{p_id:+id});toast('✓ Берілді деп белгіленді');onReload('shop')}catch(err){onErr(err);b.disabled=false;onReload('shop')}return}
+  if(a==='on-give'){b.disabled=true;try{await onRpc('shop_order_give',{p_id:+id});toast('✓ Берілді деп белгіленді');onReload('shop')}catch(err){onErr(err);b.disabled=false;onReload('shop')}return}
   if(a==='on-rcpt'){UI.onRc=+id;render();return}
   if(a==='on-rcx'){if(e.target.closest('.onrc')&&!b.matches('button'))return;UI.onRc=null;render();return}
   if(a==='ont2'){UI.ont2=b.dataset.v;render();return}
