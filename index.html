@@ -2461,7 +2461,6 @@ function onRcptHtml(){
   const o=(ON.shop?.orders||[]).find(x=>x.id===UI.onRc),me=ON.me;if(!o)return '';
   const L=(o.lines&&o.lines.length?o.lines:[{title:o.title,price:o.price,q:1}]),n=L.reduce((a,x)=>a+(+x.q||1),0),no=String(o.id).padStart(6,'0');
   const d=new Date(o.at),dd=isNaN(d)?'':`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`,tt=isNaN(d)?'':`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  const bars=[...('ZS'+no)].map(c=>c.charCodeAt(0)).flatMap(v=>[v%3+1,(v>>2)%3+1,(v>>4)%2+1,(v>>1)%3+1]).map((w,k)=>`<i style="width:${w*2}px;${k%2?'background:transparent':''}"></i>`).join('');
   const st=o.status==='given'?['given','✓ ТАУАР БЕРІЛДІ'+(o.done?' · '+onDate(o.done):'')]:o.status==='cancelled'?['cancelled','БОЛДЫРЫЛМАДЫ · Z ҚАЙТАРЫЛДЫ']:['new','Затыңды алу үшін осы чекті әкімшіге көрсет'];
   return `<div class="onrc-bg" data-act="on-rcx"><div class="onrc" role="dialog" aria-label="Чек №${no}">${o.status==='given'?`<div class="onrc-stamp">БЕРІЛДІ<small>${esc(onDate(o.done||''))}</small></div>`:o.status==='cancelled'?'<div class="onrc-stamp bad">ЖАРАМСЫЗ</div>':''}
     <div class="onrc-logo">${zLogoSvg('#3f8f12')}</div>
@@ -2479,7 +2478,6 @@ function onRcptHtml(){
     <div class="onrc-l"><span>Төлем түрі</span><span>Z-Point</span></div>
     ${o.b0!=null?`<div class="onrc-l"><span>Баланс (дейін)</span><span>${o.b0} Z</span></div><div class="onrc-l"><span>Баланс (кейін)</span><span>${o.b1} Z</span></div>`:''}
     <div class="onrc-eq dbl"></div>
-    <div class="onrc-bc" aria-hidden="true">${bars}</div><div class="onrc-bn">ZS-${no}</div>
     ${o.status==='new'?`<div class="onrc-give"><b>Әкімшіге:</b> затты қолына бергеннен кейін осы батырманы басыңыз.<button type="button" class="btn pri" data-act="on-give" data-id="${o.id}">✓ Берілді</button></div>`:''}
     <div class="onrc-st ${st[0]}">${st[1]}</div>
     <div class="onrc-ty">Сатып алғаның үшін рақмет!<br>Білім — ең үлкен байлық 💚</div>
