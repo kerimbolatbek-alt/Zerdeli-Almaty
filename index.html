@@ -915,7 +915,7 @@ function vFin(){
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=fin-m]');if(!b)return;UI.finM=b.dataset.v;render();window.scrollTo({top:0})});
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset?.fin||role!=='director')return;const k=t.dataset.fin,raw=t.value.replace(/[^\d]/g,''),m=UI.finM,F={...(S.priv['fin-'+m]||{})};if(raw==='')delete F[k];else F[k]=+raw;t.blur();privSave('fin-'+m,F)});
 const COLS=['exams','groups','lessons','students','attendance','teachers','daily','claims','tprof','subjects','curators','rooms'];
-const ROLEV={director:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','money','online','archive'],admin:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','online','archive','me'],teacher:['exams','student','today','schedule','attendance','groups','students','indiv','mypay','me'],curator:['exams','student','today','control','groups','students','me'],student:['online']};
+const ROLEV={director:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','money','online','archive'],admin:['exams','todayatt','student','today','schedule','attendance','teachers','students','groups','indiv','rooms','bcast','online','archive','me'],teacher:['exams','student','today','schedule','attendance','groups','students','indiv','online','mypay','me'],curator:['exams','student','today','control','groups','students','online','me'],student:['online']};
 const ROLEN={director:'Директор',admin:'Әкімші',teacher:'Мұғалім',curator:'Куратор',student:'Оқушы'};
 let realRole='director',asT='';
 let booting=true,db=null,usr=null,ro=false,role='director',myUid=null,loaded=0,timer;
@@ -973,7 +973,7 @@ const NAVSUB=k=>{const dow=new Date().getDay(),t=today();try{switch(k){
   case 'exams':{const n=S.exams.length;return n?`${n} тест · траектория`:'әзірге жоқ'}
   case 'mypay':return 'осы айдағы есеп';
   case 'archive':{const n=arcCount();return n?`${n} жазба сақтаулы`:'архив бос'}
-  case 'online':return '6-сынып · тест · Z-Point · дүкен';
+  case 'online':return isStaff()?'6-сынып · тест · Z-Point · дүкен':'оқушылардың Online нәтижесі';
    case 'money':return 'айлық есеп · айлықтар 🔒';
    case 'fin':{const x=S.priv?.['fin-'+today().slice(0,7)];return x?.inc!=null?`осы ай · пайда ${money(finCalc(x.inc,x.exp).P)}`:'кіріс · шығын · пайда 🔒'}
   case 'bcast':return 'ата-аналарға Telegram хабарлама';
@@ -2354,6 +2354,7 @@ async function onLoad(keys,force){
     if(k==='me')job.push(onRpc('online_me').then(v=>ON.me=v));
     if(k==='tests')job.push(onRpc('online_tests_list').then(v=>ON.tests=v||[]));
     if(k==='rating')job.push(onRpc('online_rating').then(v=>ON.rating=v||[]));
+    if(k==='tv')job.push(onRpc('online_teacher_view').then(v=>ON.tv=v||{tests:[],students:[]}));
     if(k==='shop')job.push(onRpc('shop_list').then(v=>ON.shop=v||{items:[],orders:[],history:[]}));
     if(!st&&k==='st'){job.push((async()=>{
       const q=t=>zsb().from(t).select('*');
@@ -2370,7 +2371,7 @@ const onReload=(...k)=>{for(const x of k)delete ON[x];onLoad(k,true)};
 
 function vOnline(){
   if(!zsb())return skel();
-  return role==='student'?vOnStu():isStaff()?vOnStaff():'<div class="bar"><h2>Online</h2></div><p class="empty">Бұл бөлім әкімшілікке арналған</p>';
+  return role==='student'?vOnStu():isStaff()?vOnStaff():vOnTeach();
 }
 
 /* ---------- оқушы ---------- */
@@ -2413,6 +2414,21 @@ function vOnRun(){
   <div class="onsub"><span>${n} / ${T.q.length} жауап берілді</span><button type="button" class="btn pri" data-act="on-submit" ${R.busy?'disabled':''}>${R.busy?'Тексерілуде…':'Тапсыру'}</button></div>`;
 }
 
+/* ---------- мұғалім / куратор: тек көру ---------- */
+function vOnTeach(){
+  onLoad(['tv','rating']);const V=ON.tv;if(!V)return skel();
+  const tab=UI.ont2||'stu',T=new Map(V.tests.map(t=>[t.id,t])),L=V.students;
+  const head=`<div class="bar"><h2>Online</h2></div><p class="sumline">${role==='curator'?'Топтарыңыздағы':'Өз оқушыларыңыздың'} Online нәтижесі · тіркелген: <b>${L.length}</b></p>`;
+  const tabs=`<div class="seg ontab" role="tablist">${[['stu','🎓 Оқушылар'],['tests','📝 Тесттер'],['rating','🏆 Рейтинг']].map(([k,t])=>`<button type="button" role="tab" data-act="ont2" data-v="${k}" class="${tab===k?'on':''}" aria-selected="${tab===k}">${t}</button>`).join('')}</div>`;
+  let body='';
+  if(tab==='stu'){const S3=L.slice().sort((a,b)=>b.z-a.z||String(a.name).localeCompare(b.name,'kk'));
+    body=S3.length?`<div class="onlist">${S3.map(x=>{const op=UI.onOpen===x.sid,avg=x.att.length?Math.round(x.att.reduce((s,a)=>s+a.score/(a.total||1),0)/x.att.length*100):null;
+      return `<div class="ontr" data-act="on-open" data-id="${esc(x.sid)}" role="button" tabindex="0" aria-expanded="${op}"><span><b>${esc(x.name)}</b> <small>${esc(x.group||'')} · ${x.att.length} тест${avg!=null?' · орташа '+avg+'%':''}</small></span><b>${zFmt(x.z)}</b></div>${op?`<div class="ondet">${x.att.length?x.att.slice().sort((a,b)=>String(b.at).localeCompare(a.at)).map(a=>`<div><span>${esc(T.get(a.t)?.title||'Тест')} <small>${onDate(a.at)}</small></span><span class="chip ${a.score*10>=a.total*9?'ok':a.score*2>=a.total?'mid':'bad'}">${a.score}/${a.total} · +${a.z} Z</span></div>`).join(''):'<div><span class="m">Әлі тест тапсырмаған</span></div>'}</div>`:''}`}).join('')}</div>`:emptyBox('🎓','Оқушыларыңыз әлі тіркелмеген','6-сынып оқушылары кіру бетіндегі «🎓 Оқушы» батырмасы арқылы тіркеледі');}
+  if(tab==='tests'){body=V.tests.length?`<div class="onlist">${V.tests.map(t=>{const at=L.flatMap(x=>x.att.filter(a=>a.t===t.id)),avg=at.length?Math.round(at.reduce((s,a)=>s+a.score/(a.total||1),0)/at.length*100):null;
+      return `<div><span><b>${esc(t.title)}</b> <small>${esc(t.subject||'')} · ${t.n} сұрақ</small></span><span class="onact"><span class="chip">${at.length}/${L.length} тапсырды</span>${avg!=null?`<span class="chip ${avg>=75?'ok':avg>=50?'mid':'bad'}">${avg}%</span>`:''}</span></div>`}).join('')}</div>`:emptyBox('📝','Әзірге тест жоқ','');}
+  if(tab==='rating')body=onRatingHtml(ON.rating||[]);
+  return head+tabs+body;
+}
 /* ---------- әкімшілік ---------- */
 function vOnStaff(){
   onLoad(['st','rating']);
@@ -2479,6 +2495,8 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='onTx'&&UI.onEd
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='onPub'&&UI.onEd)UI.onEd.published=t.checked});
 document.addEventListener('click',async e=>{const b=e.target.closest?.('[data-act^="on"]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='ont'){UI.ont=b.dataset.v;render();return}
+  if(a==='ont2'){UI.ont2=b.dataset.v;render();return}
+  if(a==='on-open'){UI.onOpen=UI.onOpen===id?null:id;render();return}
   if(a==='ons'){UI.ons=b.dataset.v;if(b.dataset.v==='rating')onReload('rating');render();return}
   if(a==='on-start'){b.disabled=true;try{const t=await onRpc('online_test_get',{p_id:+id});UI.onRun={t,ans:t.q.map(()=>null)};render();scrollTo(0,0)}catch(err){onErr(err);onReload('tests')}finally{b.disabled=false}return}
   if(a==='on-ans'&&UI.onRun&&!UI.onRun.res){const i=+b.dataset.i,j=+b.dataset.j;UI.onRun.ans[i]=j;b.parentElement.querySelectorAll('.onopt').forEach((x,k)=>{x.classList.toggle('on',k===j);x.setAttribute('aria-pressed',k===j)});const n=UI.onRun.ans.filter(v=>v!=null).length,sp=document.querySelector('.onsub span');if(sp)sp.textContent=`${n} / ${UI.onRun.t.q.length} жауап берілді`;return}
@@ -2699,6 +2717,7 @@ body[data-role=student] #role,body[data-role=student] #rswW{display:none!importa
 .onz span b{display:inline;font:inherit;font-weight:700}
 @media(max-width:600px){.oncard{flex-wrap:wrap}.oncard .onact{width:100%;justify-content:flex-start}.onlist>div{flex-wrap:wrap}.onlist .onact{margin-left:auto}}
 #auth .tabs:not(.rp):not(.sm2){display:grid!important;grid-template-columns:repeat(3,1fr)}#auth .tabs button{white-space:nowrap}
+.ontr{cursor:pointer;flex-wrap:nowrap!important}.ontr>span{display:flex;flex-direction:column;min-width:0}.ontr>b{white-space:nowrap}.ondet>div>span:first-child{display:flex;flex-direction:column}.ondet{background:#f6faf2;flex-direction:column!important;align-items:stretch!important;gap:0!important;padding:4px 14px 8px!important}.ondet>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}.ondet>div:first-child{border-top:0}
 </style>
 </body>
 </html>
