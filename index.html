@@ -50,6 +50,8 @@ article.tcd.gx .tri{background:#ffe3bd}article.tcd.gx .tri::before{border-left-c
 .jarr .arrv{display:inline-flex;align-items:center;justify-content:center;min-width:130px;height:36px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:600;background:#f1f3ef;color:#7d867a;border:1.5px solid #e1e6dc}.jarr .arrv[data-v=ontime]{background:#3f9a1c;border-color:#3f9a1c;color:#fff}.jarr .arrv[data-v=late]{background:#ef8a1f;border-color:#ef8a1f;color:#fff}.jarr .arrv[data-v=absent]{background:#d93b3b;border-color:#d93b3b;color:#fff}.jarr .arrv[data-v=sub]{background:#8a918a;border-color:#8a918a;color:#fff}
 .tra{display:flex!important;flex-wrap:wrap!important;gap:8px!important}.tra .btn{flex:0 1 auto!important;width:auto!important;min-width:0!important;max-width:100%}
 .mseg{margin:0 0 16px}.mseg button{padding:8px 18px}#payAll{margin-top:0!important}
+
+#auth .aclogo{margin:0 0 6px}#auth .aclogo svg{display:block;height:84px;width:auto}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -255,7 +257,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
 #auth .rp{grid-template-columns:1fr 1fr 1fr}.zlogout{margin-left:8px;border:0;border-radius:99px;background:rgba(255,255,255,.22);color:#fff;font:600 13px Inter,sans-serif;padding:4px 12px;cursor:pointer;vertical-align:middle}.zlogout:hover{background:rgba(255,255,255,.35)}`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const box = document.createElement('div'); box.id = 'auth'; box.hidden = true;
-  box.innerHTML = `<form class="ac" novalidate><div><h1>Zerdeli</h1></div><p class="sub">Алматы Сейфуллин филиалы</p>
+  box.innerHTML = `<form class="ac" novalidate><div class="aclogo" role="img" aria-label="Zerdeli Education"></div><p class="sub">Алматы Сейфуллин филиалы</p>
   <div class="tabs" role="group" aria-label="Кіру түрі"><button type="button" data-m="in" class="on">Кіру</button><button type="button" data-m="up">Тіркелу</button><button type="button" data-m="stu">🎓 Оқушы</button></div>
   <div data-f="role" hidden><div style="font-size:14px;font-weight:500;margin-bottom:6px">Рөліңіз</div><div class="tabs rp" role="group" aria-label="Рөл"><button type="button" data-r="teacher" class="on" aria-pressed="true">Мұғалім</button><button type="button" data-r="curator" aria-pressed="false">Куратор</button><button type="button" data-r="admin" aria-pressed="false">Әкімші</button></div></div>
   <label data-f="name" hidden>Аты-жөніңіз<input name="name" autocomplete="name" placeholder="Мысалы: Айғақ Серікқызы"></label>
@@ -265,6 +267,7 @@ details.tch summary::-webkit-details-marker{display:none}details.tch summary b.n
   <label>Аты-жөнің<input name="sname" autocomplete="off" placeholder="Мысалы: Жолшыбай Зере"></label>
   <label>PIN-код (4–6 сан)<input name="spin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="••••"></label><p class="stun" data-f="stuhint"></p></div>
   <div class="msg" role="status"></div><button class="go" type="submit">Кіру</button><button type="button" class="lk" data-a="forgot">Құпиясөзді ұмыттыңыз ба?</button></form>`;
+  { const lg = document.querySelector('.logo svg'), el = box.querySelector('.aclogo'); if (lg && el) { const c = lg.cloneNode(true); c.setAttribute('fill', '#3f8f12'); c.removeAttribute('role'); c.setAttribute('aria-hidden', 'true'); c.querySelector('title')?.remove(); el.appendChild(c); } else if (el) el.innerHTML = '<h1>Zerdeli</h1>'; }
   const mount = () => document.body.appendChild(box);
   document.body ? mount() : document.addEventListener('DOMContentLoaded', mount);
   const f = box.querySelector('form'), msg = box.querySelector('.msg'), go = box.querySelector('.go');
