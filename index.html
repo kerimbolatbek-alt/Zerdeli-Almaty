@@ -1429,11 +1429,31 @@ function vTeachers(){
 }
 function vMoney(){
   if(role!=='director')return '<div class="bar"><h2>Қаржы</h2></div>';
-  const tb=UI.mt==='pay'?'pay':'fin';
-  const seg=`<div class="seg mseg" role="tablist" aria-label="Қаржы бөлімдері">${[['fin','Айлық есеп'],['pay','Айлықтар']].map(([v,t])=>`<button type="button" role="tab" data-act="mt" data-v="${v}" class="${tb===v?'on':''}" aria-selected="${tb===v}">${t}</button>`).join('')}</div>`;
-  let inner;if(tb==='fin'){UI.inMoney=true;try{inner=vFin()}finally{UI.inMoney=false}}else{if(!S.privLoaded)inner=skel();else{UI.spOpen=true;inner=S.teachers.length?payAll():'<p class="empty">Мұғалім жоқ</p>'}}
+  const tb=UI.mt==='pay'?'pay':UI.mt==='exp'?'exp':'fin';
+  const seg=`<div class="seg mseg" role="tablist" aria-label="Қаржы бөлімдері">${[['fin','Айлық есеп'],['pay','Айлықтар'],['exp','Шығындар']].map(([v,t])=>`<button type="button" role="tab" data-act="mt" data-v="${v}" class="${tb===v?'on':''}" aria-selected="${tb===v}">${t}</button>`).join('')}</div>`;
+  let inner;if(tb==='exp')inner=S.privLoaded?vExp():skel();else if(tb==='fin'){UI.inMoney=true;try{inner=vFin()}finally{UI.inMoney=false}}else{if(!S.privLoaded)inner=skel();else{UI.spOpen=true;inner=S.teachers.length?payAll():'<p class="empty">Мұғалім жоқ</p>'}}
   return `<div class="bar"><h2>Қаржы</h2></div><p class="sumline">🔒 Тек директор көреді</p>${seg}${inner}`}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=mt]');if(!b)return;UI.mt=b.dataset.v;render()});
+/* ---- Шығындар: орталықтың күнделікті шығындары, private/exps-YYYY-MM = {items:[{id,type,to,amount,date,note}]} ---- */
+const EXPT=['Жалдау','Коммуналдық төлемдер','Интернет / байланыс','Кеңсе тауарлары','Шаруашылық заттары','Тазалық','Жарнама','Жөндеу','Тамақ / су','Көлік','Салық','Басқа'];
+const expItems=m=>(S.priv['exps-'+m]?.items||[]).slice();
+function vExp(){const m=UI.expM||today().slice(0,7);UI.expM=m;const L=expItems(m).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.at||'').localeCompare(String(a.at||''))),tot=L.reduce((a,x)=>a+(+x.amount||0),0),byT={};for(const x of L)byT[x.type||'Басқа']=(byT[x.type||'Басқа']||0)+(+x.amount||0);
+  const days=[...new Set(L.map(x=>x.date))];
+  return `<section class="panel" style="margin-top:20px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0">Шығындар</h3><small class="m">${esc(mLabel(m))} · ${L.length} жазба</small></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input type="month" id="expM" value="${esc(m)}" aria-label="Ай" style="width:auto"><button type="button" class="btn pri" data-act="exp-add">+ Шығын қосу</button></div></div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin:16px 0 6px"><span class="m">Айдағы жалпы шығын</span><b style="font:600 26px Rubik">${money(tot)}</b></div>
+  ${Object.keys(byT).length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">${Object.entries(byT).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<span class="chip">${esc(k)} · ${money(v)}</span>`).join('')}</div>`:''}
+  ${L.length?days.map(d=>{const X=L.filter(x=>x.date===d);return `<div style="margin-top:12px"><div class="m" style="font-weight:600;margin-bottom:4px">${esc(dLabel(d))} · ${esc(DOWL[new Date(d+'T12:00').getDay()])} · ${money(X.reduce((a,x)=>a+(+x.amount||0),0))}</div>${X.map(x=>`<button type="button" class="trow" data-act="exp-edit" data-id="${esc(x.id)}" style="width:100%;text-align:left;background:none;border:0;padding:8px 0;cursor:pointer;font:inherit;color:inherit"><span><b>${esc(x.type||'Басқа')}</b>${x.to?` · ${esc(x.to)}`:''}${x.note?`<br><small style="color:var(--mut)">${esc(x.note)}</small>`:''}</span><span style="white-space:nowrap">${money(+x.amount||0)}</span></button>`).join('')}</div>`}).join(''):'<p class="empty">Бұл айда шығын жазылмаған</p>'}
+  </section>`}
+function expForm(x){const m0=x?.date?.slice(0,7)||UI.expM||today().slice(0,7),tos=[...new Set([...Object.keys(S.priv).filter(k=>k.startsWith('exps-')).flatMap(k=>(S.priv[k]?.items||[]).map(i=>i.to)),...S.teachers.map(t=>t.name)].filter(Boolean))];
+  form(x?'Шығынды өзгерту':'Жаңа шығын',[{k:'type',l:'Шығын түрі',dl:()=>EXPT,r:1},{k:'to',l:'Кімге берілді',dl:()=>tos},{k:'amount',l:'Сомасы, ₸',t:'number',step:100,r:1},{k:'date',l:'Күні',t:'date',r:1},{k:'note',l:'Қосымша мәтін',t:'area'}],
+    {type:x?.type||'',to:x?.to||'',amount:x?.amount||'',date:x?.date||today(),note:x?.note||''},
+    o=>{const m=o.date.slice(0,7),it={id:x?.id||Math.random().toString(36).slice(2,9),type:o.type,to:o.to,amount:Math.abs(+o.amount||0),date:o.date,note:o.note,at:x?.at||new Date().toISOString()};
+      if(x&&m0!==m){const a=expItems(m0).filter(i=>i.id!==x.id);S.priv['exps-'+m0]={items:a};privSave('exps-'+m0,{items:a})}
+      const b=[...expItems(m).filter(i=>i.id!==it.id),it];S.priv['exps-'+m]={items:b};UI.expM=m;render();privSave('exps-'+m,{items:b})},
+    x?()=>{const a=expItems(m0).filter(i=>i.id!==x.id);S.priv['exps-'+m0]={items:a};render();privSave('exps-'+m0,{items:a})}:null,
+    o=>!(+o.amount>0)?'Соманы дұрыс жазыңыз':'')}
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=exp-add],[data-act=exp-edit]');if(!b||role!=='director')return;if(b.dataset.act==='exp-add')expForm(null);else{const x=expItems(UI.expM).find(i=>i.id===b.dataset.id);if(x)expForm(x)}});
+document.addEventListener('change',e=>{if(e.target.id==='expM'){UI.expM=e.target.value||today().slice(0,7);render()}});
 function payAll(){const cur=today().slice(0,7);let f=UI.spF||cur,t=UI.spT||cur;if(f>t)[f,t]=[t,f];
   const ms=[];{let[y,m]=f.split('-').map(Number);while(ms.length<36){const k=y+'-'+String(m).padStart(2,'0');ms.push(k);if(k>=t)break;m++;if(m>12){m=1;y++}}}
   const by={};for(const m of ms)for(const r of salary(m).rows)by[r.tid]=(by[r.tid]||0)+r.sum;
