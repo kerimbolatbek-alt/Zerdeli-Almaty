@@ -1495,7 +1495,7 @@ function expForm(x){const m0=x?.date?.slice(0,7)||UI.expM||today().slice(0,7),to
     o=>!(+o.amount>0)?'Соманы дұрыс жазыңыз':'')}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-act=exp-add],[data-act=exp-edit]');if(!b||role!=='director')return;if(b.dataset.act==='exp-add')expForm(null);else{const x=expItems(UI.expM).find(i=>i.id===b.dataset.id);if(x)expForm(x)}});
 document.addEventListener('change',e=>{if(e.target.id==='expM'){UI.expM=e.target.value||today().slice(0,7);render()}});
-function payAll(){const cur=today().slice(0,7);let t=UI.spT||cur,f=t;
+function payAll(){if(!S.usersLoaded)loadUsers();const cur=today().slice(0,7);let t=UI.spT||cur,f=t;
   const ms=[];{let[y,m]=f.split('-').map(Number);while(ms.length<36){const k=y+'-'+String(m).padStart(2,'0');ms.push(k);if(k>=t)break;m++;if(m>12){m=1;y++}}}
   const by={},av={};for(const m of ms)for(const r of salary(m).rows){by[r.tid]=(by[r.tid]||0)+r.sum-(+r.adv||0);if(+r.adv)av[r.tid]=(av[r.tid]||0)+(+r.adv)}
   if(!UI.spX){UI.spX=new Set();try{for(const x of JSON.parse(localStorage.getItem('zSpX')||'[]'))UI.spX.add(x)}catch(e){}}
